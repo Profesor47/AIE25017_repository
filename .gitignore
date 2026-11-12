@@ -1,0 +1,30 @@
+# Whitelist: everything at the top level is ignored unless listed below.
+# Data, downloads, weights, results, demos, the paper and the thesis stay local.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE
+!/THIRD_PARTY_NOTICES.md
+!/requirements.txt
+!/foleyscore/
+!/configs/
+!/tests/
+!/tools/
+!/kaggle/
+!/docs/
+!/reports/
+!/assets/
+
+# Never published, even inside the folders above
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+/docs/archive/
+/docs/*.docx
+*.pt
+*.pth
+*.ckpt
+*.zip
+*.log

@@ -1,0 +1,31 @@
+# Baseline: ReWaS-style energy regressor (frozen Synchformer -> 2 Transformer blocks -> MLP, L2),
+# predicting our target (µ-law RMS, 125 fps) so it is scored with the same protocol.
+data:
+  streams: [sync]
+  val_frac: 0.1
+  cache: true
+model:
+  type: rewas
+  args:
+    d: 384
+    n_layers: 2
+    heads: 6
+    dropout: 0.1
+loss:
+  ce: 0.0
+  l2: 1.0
+optim:
+  type: adamw_cosine
+  lr: 3.0e-4
+  wd: 0.05
+  warmup_frac: 0.05
+train:
+  epochs: 150
+  batch_size: 32
+  eval_every: 5
+  amp: true
+  ema: 0.999
+  clip_grad: 1.0
+  select: e_l1
+  seed: 0
+  workers: 2

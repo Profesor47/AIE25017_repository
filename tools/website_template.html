@@ -1,0 +1,704 @@
+<title>Seeing Sound Events</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one long "session" that reads like a track in a sound editor — a time ruler, lanes of hits, and panels docked beside them. */
+:root{
+  color-scheme:dark;
+  --bg:#0c0f16; --bg2:#10141d; --surface:#151a25; --surface2:#1b2130; --line:#262e3f; --line2:#323b50;
+  --fg:#e9edf4; --fg2:#b4bccc; --muted:#7e879b;
+  --ours:#5aa2ff; --hit:#ffb547; --vf:#ff7a59; --rewas:#3cc9a4; --mm:#a48bff; --gt:#d6dbe5;
+  --ours-soft:rgba(90,162,255,.14); --hit-soft:rgba(255,181,71,.13);
+  --code-bg:#0a0d13; --k:#ff8f7a; --s:#9ad59a; --c:#6b7489; --f:#7fb4ff; --nb:#ffc777; --o:#c7cfdd;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",Consolas,"Cascadia Mono",monospace;
+  --r:14px; --maxw:1180px;
+}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
+  color-scheme:light;
+  --bg:#f5f6f9; --bg2:#eef0f5; --surface:#ffffff; --surface2:#f7f8fb; --line:#e1e5ee; --line2:#cfd5e2;
+  --fg:#101521; --fg2:#3e4658; --muted:#667085;
+  --ours:#1f6fe0; --hit:#c27400; --vf:#df5430; --rewas:#0f9372; --mm:#6a4fd6; --gt:#3a4256;
+  --ours-soft:rgba(31,111,224,.10); --hit-soft:rgba(194,116,0,.10);
+  --code-bg:#0f1420; --k:#ff8f7a; --s:#9ad59a; --c:#7a8399; --f:#7fb4ff; --nb:#ffc777; --o:#c7cfdd;
+}}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f5f6f9; --bg2:#eef0f5; --surface:#ffffff; --surface2:#f7f8fb; --line:#e1e5ee; --line2:#cfd5e2;
+  --fg:#101521; --fg2:#3e4658; --muted:#667085;
+  --ours:#1f6fe0; --hit:#c27400; --vf:#df5430; --rewas:#0f9372; --mm:#6a4fd6; --gt:#3a4256;
+  --ours-soft:rgba(31,111,224,.10); --hit-soft:rgba(194,116,0,.10);
+  --code-bg:#0f1420; --k:#ff8f7a; --s:#9ad59a; --c:#7a8399; --f:#7fb4ff; --nb:#ffc777; --o:#c7cfdd;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{background:var(--bg);color:var(--fg);font:16px/1.62 var(--body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg)}
+a{color:var(--ours)}
+.wrap{max-width:var(--maxw);margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.12;font-weight:800}
+h3{font-size:19px;font-weight:600;letter-spacing:0}
+p{margin:0;max-width:66ch}
+.eyebrow{font:500 12.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--hit)}
+.lede{color:var(--fg2);font-size:18px;max-width:62ch}
+.mono{font-family:var(--mono)}
+:focus-visible{outline:2px solid var(--ours);outline-offset:2px;border-radius:6px}
+
+/* top bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:color-mix(in srgb,var(--bg) 86%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:18px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font:800 16px var(--display);color:var(--fg);text-decoration:none;white-space:nowrap}
+.brand i{display:inline-flex;gap:2px;align-items:flex-end;height:18px}
+.brand i b{display:block;width:3px;border-radius:2px;background:var(--ours)}
+.brand i b:nth-child(1){height:40%}.brand i b:nth-child(2){height:100%;background:var(--hit)}.brand i b:nth-child(3){height:62%}.brand i b:nth-child(4){height:30%}
+.nav{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none;min-width:0}
+.nav::-webkit-scrollbar{display:none}
+.nav a{color:var(--fg2);text-decoration:none;font-size:14px;padding:7px 11px;border-radius:999px;white-space:nowrap}
+.nav a:hover{color:var(--fg);background:var(--surface2)}
+.nav a.on{color:var(--fg);background:var(--surface2)}
+
+section{padding-block:88px;border-top:1px solid var(--line)}
+section.hero{border-top:0;padding-block:64px 40px}
+.head{display:grid;gap:14px;margin-bottom:34px}
+
+/* hero */
+.hero h1{font-size:clamp(46px,7.4vw,96px);line-height:.95;font-weight:800;letter-spacing:-.035em}
+.hero h1 span{color:var(--ours)}
+.hero .sub{font:600 clamp(18px,2vw,22px)/1.35 var(--display);color:var(--fg2);max-width:34ch}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:end}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;border:1px solid var(--line2);
+  background:var(--surface);color:var(--fg);font:600 15px var(--body);text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--fg2)}
+.btn.primary{background:var(--ours);border-color:var(--ours);color:#06101f}
+.btn.primary:hover{filter:brightness(1.08)}
+.scope{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 16px 10px}
+.scope-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font:500 12px var(--mono);color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
+.scope canvas{width:100%;height:auto;display:block;aspect-ratio:560/250}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font:500 12.5px var(--mono);color:var(--fg2)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:44px}
+.stat{background:var(--bg2);padding:20px 22px;display:grid;gap:6px;align-content:start}
+.stat .v{font:800 clamp(26px,3vw,34px)/1.05 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat .v small{font:500 15px var(--mono);color:var(--muted);letter-spacing:0}
+.stat .l{color:var(--fg2);font-size:14px;line-height:1.45}
+.stat.key .v{color:var(--ours)}
+
+/* problem */
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px;display:grid;gap:10px;align-content:start;min-width:0}
+.card .k{font:500 12px var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.card p{color:var(--fg2);font-size:15.5px}
+.flow{display:flex;align-items:stretch;gap:10px;margin-top:26px;flex-wrap:wrap}
+.flow .n{flex:1 1 150px;border:1px solid var(--line2);border-radius:12px;padding:14px 16px;background:var(--bg2);min-width:0}
+.flow .n b{display:block;font:600 15px var(--display)}.flow .n span{color:var(--fg2);font-size:13.5px}
+.flow .n.focus{border-color:var(--ours);background:var(--ours-soft)}
+.flow .arr{align-self:center;color:var(--muted);font:500 18px var(--mono)}
+
+/* renderer playground */
+.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:34px;align-items:start}
+.points{display:grid;gap:14px;margin-top:22px}
+.points div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start}
+.points b.dot{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font:600 13px var(--mono);background:var(--surface2);border:1px solid var(--line2);color:var(--fg2)}
+.points p{color:var(--fg2);font-size:15.5px}
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
+.lab canvas{width:100%;height:auto;display:block;aspect-ratio:640/300}
+.controls{display:grid;gap:14px;margin-top:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line2);background:var(--bg2);color:var(--fg2);border-radius:999px;padding:7px 13px;font:500 13.5px var(--body);cursor:pointer}
+.seg button.on{background:var(--hit-soft);border-color:var(--hit);color:var(--fg)}
+.ctl{display:grid;grid-template-columns:118px minmax(0,1fr) 74px;gap:12px;align-items:center;font-size:14px;color:var(--fg2)}
+.ctl output{font:500 13px var(--mono);color:var(--fg);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ours)}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;overflow-x:auto}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(128px,1fr));gap:14px;min-width:600px}
+.col{display:grid;gap:10px;align-content:start}
+.col h4{margin:0 0 2px;font:500 11.5px var(--mono);color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.node{width:100%;text-align:left;border:1px solid var(--line2);background:var(--bg2);color:var(--fg);border-radius:11px;padding:10px 12px;cursor:pointer;font:inherit;display:grid;gap:2px;position:relative}
+.node b{font:600 14px var(--display)}.node span{font:400 12px var(--mono);color:var(--muted)}
+.node:hover{border-color:var(--fg2)}
+.node.frozen{border-style:dashed}
+.node.ours{background:var(--ours-soft)}
+.node.on{border-color:var(--ours);box-shadow:0 0 0 1px var(--ours) inset}
+.node.out{border-color:var(--hit)}
+.dnote{margin-top:12px;font:400 12.5px var(--mono);color:var(--muted)}
+.detail{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;display:grid;gap:12px;position:sticky;top:80px}
+.detail .tag{font:500 12px var(--mono);color:var(--hit);letter-spacing:.08em;text-transform:uppercase}
+.detail p{color:var(--fg2);font-size:15px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 14px;font-size:14px;margin:0}
+.kv dt{color:var(--muted);font:500 12.5px var(--mono);padding-top:2px}.kv dd{margin:0;color:var(--fg)}
+.codewrap{margin-top:26px;display:grid;gap:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line2);background:var(--bg2);color:var(--fg2);border-radius:9px;padding:7px 12px;font:500 13px var(--mono);cursor:pointer}
+.tabs button.on{color:var(--fg);border-color:var(--ours);background:var(--ours-soft)}
+pre.code{margin:0;background:var(--code-bg);color:var(--o);border:1px solid var(--line);border-radius:14px;padding:18px 20px;overflow:auto;max-height:440px;font:13px/1.6 var(--mono)}
+.code .k,.code .kn,.code .kc,.code .ow{color:var(--k)}.code .s,.code .s1,.code .s2,.code .sd{color:var(--s)}
+.code .c,.code .c1,.code .cm{color:var(--c);font-style:italic}.code .nf,.code .nc,.code .nb,.code .bp{color:var(--f)}
+.code .mi,.code .mf{color:var(--nb)}.code .o,.code .p,.code .n{color:var(--o)}
+
+/* demo */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chips button{border:1px solid var(--line2);background:var(--surface);color:var(--fg2);border-radius:12px;padding:9px 14px;cursor:pointer;font:inherit;text-align:left;display:grid;gap:1px}
+.chips button b{font:600 14px var(--display);color:var(--fg)}.chips button span{font:400 12px var(--mono)}
+.chips button.on{border-color:var(--hit);background:var(--hit-soft)}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:16px}
+.stage-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);gap:18px;align-items:start}
+.stage video{width:100%;max-width:100%;aspect-ratio:456/256;background:#000;border-radius:12px;display:block}
+.tracks{display:grid;gap:8px}
+.track{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:11px 13px;border:1px solid var(--line2);border-radius:11px;background:var(--bg2);color:var(--fg);cursor:pointer;font:inherit;text-align:left}
+.track .key{font:500 11.5px var(--mono);color:var(--muted)}
+.track .nm{display:flex;align-items:center;gap:9px;font-weight:500;font-size:14.5px;min-width:0}
+.track .nm i{width:10px;height:10px;border-radius:50%;flex:none}
+.track .sc{font:500 12.5px var(--mono);color:var(--fg2);font-variant-numeric:tabular-nums}
+.track.on{border-color:var(--c2);box-shadow:inset 3px 0 0 var(--c2);background:var(--surface2)}
+.transport{display:flex;gap:8px}
+.transport button{flex:1;padding:11px;border-radius:11px;border:1px solid var(--line2);background:var(--bg2);color:var(--fg);font:600 14px var(--body);cursor:pointer}
+.transport button.go{background:var(--ours);border-color:var(--ours);color:#06101f}
+.hint{font:400 12.5px var(--mono);color:var(--muted)}
+.tl{overflow-x:auto}
+.tl svg{display:block;width:100%;min-width:560px;height:auto}
+.tl .lane{fill:var(--bg2)}.tl .grid{stroke:var(--line)}.tl .ax{fill:var(--muted);font:12px var(--mono)}
+.tl .rl{fill:var(--fg2);font:13px var(--body)}.tl .ph{stroke:var(--hit);stroke-width:2}
+.sumbars{display:grid;gap:10px;margin-top:22px}
+
+/* bars */
+.bars{display:grid;gap:11px}
+.brow{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 56px;gap:12px;align-items:center;font-size:14px}
+.brow .nm{color:var(--fg2);display:flex;gap:8px;align-items:center;min-width:0}
+.brow .nm i{width:9px;height:9px;border-radius:50%;flex:none}
+.track2{height:12px;background:var(--bg2);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.fill{height:100%;border-radius:6px}
+.brow .v{font:500 13.5px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.brow.us .nm{color:var(--fg);font-weight:600}
+.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px;display:grid;gap:14px;align-content:start;min-width:0}
+.panel .cap{font-size:13.5px;color:var(--muted)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);margin-top:18px}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+th,td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+thead th{font:500 12px var(--mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;background:var(--surface2)}
+tbody tr:last-child td{border-bottom:0}
+tr.us td{background:var(--ours-soft);font-weight:600}
+td.best{color:var(--ours);font-weight:600}
+.figtabs{margin-top:28px}
+.figbox{background:#fff;border-radius:14px;border:1px solid var(--line);padding:10px;margin-top:12px}
+.figbox img{display:block;width:100%;height:auto}
+.figcap{color:var(--fg2);font-size:14.5px;margin-top:10px;max-width:80ch}
+
+/* editing */
+.edits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.edits figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.edits video{width:100%;display:block;aspect-ratio:456/256;background:#000}
+.edits figcaption{padding:11px 13px;display:grid;gap:2px}.edits figcaption b{font:600 14.5px var(--display)}
+.edits figcaption span{font-size:13px;color:var(--fg2)}
+.numbers{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.pill{border:1px solid var(--line2);border-radius:999px;padding:8px 14px;font-size:14px;color:var(--fg2);background:var(--surface)}
+.pill b{color:var(--fg);font-family:var(--mono);font-weight:500}
+
+/* findings */
+.find{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.find .card img{border-radius:10px;background:#fff;padding:6px;width:100%}
+.find .big{font:800 30px/1 var(--display);color:var(--hit);letter-spacing:-.02em}
+
+/* journey */
+.journey{display:grid;gap:0;border-left:2px solid var(--line2);margin-left:8px}
+.step{display:grid;grid-template-columns:108px minmax(0,1fr);gap:20px;padding:0 0 26px 22px;position:relative}
+.step::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--hit)}
+.step .d{font:500 13px var(--mono);color:var(--hit);padding-top:2px}
+.step b{font:600 16.5px var(--display);display:block;margin-bottom:3px}
+.step p{color:var(--fg2);font-size:15px}
+
+/* paper */
+.reader{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;align-items:start}
+.thumbs{display:grid;gap:10px;position:sticky;top:80px}
+.thumbs button{padding:0;border:2px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;background:#fff;display:block}
+.thumbs button.on{border-color:var(--ours)}
+.thumbs img{display:block;width:100%;height:auto}
+.pageview{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:12px}
+.pageview img{width:100%;height:auto;border-radius:8px;background:#fff;display:block;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.docs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+
+footer{border-top:1px solid var(--line);padding-block:40px 60px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+@media (max-width:980px){
+  .hero-grid,.play,.arch,.stage-top,.results{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .three,.find,.docs{grid-template-columns:1fr}
+  .edits{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .detail,.thumbs{position:static}
+}
+@media (max-width:620px){
+  section{padding-block:64px}
+  .nav{display:none}
+  .edits{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr}
+  .reader{grid-template-columns:1fr}.thumbs{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .ctl{grid-template-columns:90px minmax(0,1fr) 64px}
+  .step{grid-template-columns:1fr;gap:4px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+
+<header class="bar"><div class="wrap">
+  <a class="brand" href="#top"><i><b></b><b></b><b></b><b></b></i>EnvFormer</a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#problem">Problem</a><a href="#idea">Idea</a><a href="#architecture">Architecture</a>
+    <a href="#demo">Listen</a><a href="#editing">Editing</a><a href="#results">Results</a>
+    <a href="#findings">Findings</a><a href="#journey">Journey</a><a href="#paper">Paper</a>
+  </nav>
+</div></header>
+
+<main id="top">
+<!-- ============================================================ HERO -->
+<section class="hero"><div class="wrap">
+  <div class="hero-grid">
+    <div style="display:grid;gap:22px">
+      <div class="eyebrow">M.Tech AI · Dissertation Phase I · AIE25017</div>
+      <h1>Seeing<br>Sound <span>Events</span></h1>
+      <p class="sub">Explicit, editable event prediction for well-timed video-to-Foley generation.</p>
+      <p class="lede">EnvFormer watches a silent video and writes down every impact it expects to hear: when it happens, how loud it is and how long it rings. A differentiable renderer turns that event list into the loudness curve that drives an audio generator.</p>
+      <div class="cta">
+        <a class="btn primary" href="#demo">Hear the comparison</a>
+        <a class="btn" href="#architecture">See how it works</a>
+        <a class="btn" href="#paper">Read the paper</a>
+      </div>
+    </div>
+    <div class="scope" aria-label="Hits in one test clip">
+      <div class="scope-top"><span>TEST CLIP · DRUMSTICK ON PLASTIC AND WOOD · 10 s</span><span id="scopeTime">t = 0.00 s</span></div>
+      <canvas id="scope" width="1120" height="500"></canvas>
+      <div class="legend" style="margin-top:8px">
+        <span><i style="background:var(--hit)"></i>human-labelled hit</span>
+        <span><i style="background:var(--ours)"></i>EnvFormer</span>
+        <span><i style="background:var(--vf)"></i>Video-Foley</span>
+      </div>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat key"><div class="v">0.388 → 0.647</div><div class="l">hits placed within 25 ms (F1), against Video-Foley's released model</div></div>
+    <div class="stat"><div class="v">36.8 → 45.4<small>%</small></div><div class="l">loudness steps within ±3 dB of the real sound</div></div>
+    <div class="stat key"><div class="v">0.517 → 0.705</div><div class="l">hit timing in the generated audio, same generator and same quality</div></div>
+    <div class="stat"><div class="v">13.5<small> M</small></div><div class="l">trainable weights, 6× fewer than Video-Foley's Video2RMS (80.2 M)</div></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ PROBLEM -->
+<section id="problem"><div class="wrap">
+  <div class="head"><div class="eyebrow">The problem</div><h2>Realistic sound is solved. Sound at the right moment is not.</h2>
+    <p class="lede">Foley artists add sound effects in sync with the picture. Automatic video-to-audio models now sound convincing, but a hit that arrives 50 ms late still feels wrong.</p></div>
+  <div class="three">
+    <div class="card"><div class="k">Two-stage Foley</div><h3>The curve decides the timing</h3>
+      <p>Video-Foley first predicts the loudness curve of the sound from the silent video, then a generator makes audio that follows that curve. Whatever the curve says, the audio does.</p></div>
+    <div class="card"><div class="k">Current Stage 1</div><h3>Frame by frame, no events</h3>
+      <p>Video2RMS maps every video frame to a loudness value. It has no notion of a hit, works on a 33 ms frame grid, and gets 36% of steps within ±3 dB.</p></div>
+    <div class="card"><div class="k">End-to-end models</div><h3>Great sound, late hits</h3>
+      <p>MMAudio, a state-of-the-art model, sounds the most real of all systems here, but its hits land about 60 ms late and scattered, and nothing can be edited.</p></div>
+  </div>
+  <div class="flow" aria-label="Two-stage pipeline">
+    <div class="n"><b>Silent video</b><span>10 s · 300 frames · 29.97 fps</span></div><div class="arr">→</div>
+    <div class="n focus"><b>Stage 1 · EnvFormer</b><span>events + loudness curve (this work)</span></div><div class="arr">→</div>
+    <div class="n"><b>Stage 2 · generator</b><span>Video-Foley's released RMS2Sound, unchanged</span></div><div class="arr">→</div>
+    <div class="n"><b>Foley audio</b><span>16 kHz, in sync</span></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ IDEA + PLAYGROUND -->
+<section id="idea"><div class="wrap">
+  <div class="play">
+    <div>
+      <div class="head" style="margin-bottom:0"><div class="eyebrow">The idea</div><h2>Predict the hits, then draw the curve from them.</h2>
+        <p class="lede">The sound of a struck object is a series of impacts. Each has a start, a peak and an exponential decay that depends on the material.</p></div>
+      <div class="points">
+        <div><b class="dot">1</b><p><b style="color:var(--fg)">Events, not frames.</b> For every frame EnvFormer predicts whether a hit starts there, where inside the frame, its peak and its decay.</p></div>
+        <div><b class="dot">2</b><p><b style="color:var(--fg)">A renderer you can train through.</b> A small formula turns the events into a loudness curve, using the same smoothing as the real target, so the model learns times, peaks and decays from the real sound.</p></div>
+        <div><b class="dot">3</b><p><b style="color:var(--fg)">No human labels.</b> Event targets are measured from the training audio itself. Human hit labels are used only to test.</p></div>
+      </div>
+    </div>
+    <div class="lab" id="renderer">
+      <div class="scope-top"><span>RENDERER · TRY IT</span><span>µ-law RMS · 1 s</span></div>
+      <canvas id="rcv" width="1280" height="600"></canvas>
+      <div class="controls">
+        <div class="seg" id="mat" role="group" aria-label="Material of the middle hit">
+          <button data-tau="62">Metal</button><button data-tau="41" class="on">Wood</button><button data-tau="16">Dirt</button><button data-tau="13">Grass</button>
+        </div>
+        <div class="ctl"><label for="tau">Decay (middle hit)</label><input id="tau" type="range" min="5" max="250" value="41"><output id="tauv">41 ms</output></div>
+        <div class="ctl"><label for="shift">Move it</label><input id="shift" type="range" min="-120" max="160" value="0"><output id="shiftv">+0 ms</output></div>
+        <div class="ctl"><label for="peak">Peak</label><input id="peak" type="range" min="10" max="100" value="60"><output id="peakv">0.06</output></div>
+      </div>
+      <p class="hint" style="margin-top:10px">Grey lines are video frames (33.4 ms). Events sit in continuous time, between frames.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- ============================================================ ARCHITECTURE -->
+<section id="architecture"><div class="wrap">
+  <div class="head"><div class="eyebrow">Architecture</div><h2>Three frozen views of the video, one small trunk, two heads.</h2>
+    <p class="lede">Click any block for its layers, tensor shapes and the reason it is there.</p></div>
+  <div class="arch">
+    <div class="diagram">
+      <div class="cols" id="cols"></div>
+      <div class="dnote">dashed = frozen, pretrained · tinted = trained by us · amber = outputs</div>
+    </div>
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+  </div>
+  <div class="codewrap">
+    <div class="tabs" role="tablist">
+      <button class="on" data-code="c-renderer">EnvelopeRenderer</button>
+      <button data-code="c-votes">aggregate_votes</button>
+      <button data-code="c-events">forward · event branch</button>
+    </div>
+    <pre class="code" id="c-renderer"><!--__CODE_RENDERER__--></pre>
+    <pre class="code" id="c-votes" hidden><!--__CODE_VOTES__--></pre>
+    <pre class="code" id="c-events" hidden><!--__CODE_EVENTS__--></pre>
+    <p class="hint">From <span class="mono">foleyscore/models/envformer.py</span>, the file that defines the whole model.</p>
+  </div>
+</div></section>
+
+<!-- ============================================================ DEMO -->
+<section id="demo"><div class="wrap">
+  <div class="head"><div class="eyebrow">Listen</div><h2>Same video, five soundtracks. Which one hits on time?</h2>
+    <p class="lede">Press play, then switch soundtracks while the picture runs. EnvFormer, Video-Foley and the ReWaS-style model all use Video-Foley's own generator with the same prompt and seed, so only the predicted curve differs.</p></div>
+  <div class="chips" id="chips" role="tablist" aria-label="Test clips"></div>
+  <div class="stage">
+    <div class="stage-top">
+      <video id="vid" muted playsinline preload="auto"></video>
+      <div style="display:grid;gap:10px">
+        <div class="tracks" id="tracks"></div>
+        <div class="transport"><button class="go" id="playBtn">Play</button><button id="restartBtn">Restart</button></div>
+        <div class="hint">Keys 1–5 switch soundtrack · space plays and pauses</div>
+      </div>
+    </div>
+    <div class="tl" id="tl"></div>
+    <div class="hint">Each lane marks the hits found in that soundtrack. Tall marks fall within 50 ms of a human-labelled hit; short faint marks are extra sounds.</div>
+  </div>
+  <div class="results" style="margin-top:22px">
+    <div class="panel"><h3>Across all 240 generated test clips</h3><div class="bars" id="audioBars"></div>
+      <div class="cap">Hit timing of the generated audio (F1 within 50 ms against human labels).</div></div>
+    <div class="panel"><h3>And the price of each soundtrack</h3><div class="bars" id="fadBars"></div>
+      <div class="cap">Audio quality (FAD, lower is better). Same generator gives the same quality; MMAudio sounds best but times worst.</div></div>
+  </div>
+  <p class="hint" style="margin-top:14px" id="pickNote"></p>
+</div></section>
+
+<!-- ============================================================ EDITING -->
+<section id="editing"><div class="wrap">
+  <div class="head"><div class="eyebrow">Editing</div><h2>Because the hits are explicit, you can change one.</h2>
+    <p class="lede">One predicted event is removed, moved 150 ms later, or made to ring four times longer. The edited list is rendered and sent to the generator with the same prompt and seed.</p></div>
+  <div class="edits">
+    <figure><video controls preload="metadata" src="media/edit_base.mp4"></video><figcaption><b>Original</b><span>predicted events</span></figcaption></figure>
+    <figure><video controls preload="metadata" src="media/edit_remove.mp4"></video><figcaption><b>Remove</b><span>the marked hit is gone</span></figcaption></figure>
+    <figure><video controls preload="metadata" src="media/edit_shift.mp4"></video><figcaption><b>Shift +150 ms</b><span>the hit moves later</span></figcaption></figure>
+    <figure><video controls preload="metadata" src="media/edit_decay.mp4"></video><figcaption><b>Decay × 4</b><span>the hit rings longer</span></figcaption></figure>
+  </div>
+  <div class="numbers">
+    <span class="pill">removed hit gone in <b>97.5%</b> of 40 clips</span>
+    <span class="pill">moved hit at its new time in <b>95%</b> (chance 15%)</span>
+    <span class="pill">decay ×4 gives <b>×3.36</b></span>
+    <span class="pill">rest of the clip unchanged, correlation <b>0.994</b></span>
+  </div>
+</div></section>
+
+<!-- ============================================================ RESULTS -->
+<section id="results"><div class="wrap">
+  <div class="head"><div class="eyebrow">Results</div><h2>Better timing at every tolerance, with a sixth of the weights.</h2>
+    <p class="lede">Greatest Hits test set, 732 clips, mean of three training seeds. Every difference against Video-Foley is significant (paired bootstrap over recordings, p &lt; 0.001).</p></div>
+  <div class="results">
+    <div class="panel"><h3>Hits placed within 25 ms</h3><div class="bars" id="f1Bars"></div><div class="cap">Onset F1 against human hit labels.</div></div>
+    <div class="panel"><h3>Loudness within ±3 dB</h3><div class="bars" id="accBars"></div><div class="cap">Share of 8 ms steps with real sound where the predicted loudness is within ±3 dB.</div></div>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Model</th><th>E-L1 ↓</th><th>±1 dB</th><th>±3 dB</th><th>±6 dB</th><th>F1@10</th><th>F1@25</th><th>F1@50</th><th>median ms</th><th>weights</th></tr></thead>
+    <tbody>
+      <tr><td>Video-Foley (released checkpoint)</td><td>0.044</td><td>18.2</td><td>36.8</td><td>51.0</td><td>.174</td><td>.388</td><td>.580</td><td>21.6</td><td>80.2 M</td></tr>
+      <tr><td>Video2RMS architecture, our features</td><td>0.040</td><td>21.2</td><td>41.9</td><td>57.2</td><td>.241</td><td>.511</td><td>.713</td><td>18.0</td><td>82.7 M</td></tr>
+      <tr><td>ReWaS-style regressor</td><td class="best">0.028</td><td class="best">23.5</td><td>44.2</td><td>59.5</td><td>.245</td><td>.532</td><td>.736</td><td>17.9</td><td>4.0 M</td></tr>
+      <tr><td>EnvFormer, dense head only</td><td>0.035</td><td>23.0</td><td>45.1</td><td>61.1</td><td>.305</td><td>.576</td><td>.718</td><td>13.3</td><td>13.4 M</td></tr>
+      <tr class="us"><td>EnvFormer (final)</td><td>0.035</td><td>23.1</td><td class="best">45.4</td><td class="best">61.4</td><td class="best">.358</td><td class="best">.647</td><td class="best">.793</td><td class="best">12.4</td><td>13.5 M</td></tr>
+    </tbody></table></div>
+  <p class="hint" style="margin-top:10px">The L2 regressor keeps the lowest average loudness error but smears onsets; EnvFormer is better at ±3 and ±6 dB and far better in timing.</p>
+  <div class="figtabs">
+    <div class="tabs" id="figTabs">
+      <button class="on" data-fig="0">Timing vs tolerance</button><button data-fig="1">Decay per material</button>
+      <button data-fig="2">A median test clip</button><button data-fig="3">Final model, live</button><button data-fig="4">Calibration</button>
+    </div>
+    <div class="figbox"><img id="figImg" src="img/fig_tolerance_thesis.png" alt=""></div>
+    <p class="figcap" id="figCap"></p>
+  </div>
+</div></section>
+
+<!-- ============================================================ FINDINGS -->
+<section id="findings"><div class="wrap">
+  <div class="head"><div class="eyebrow">What we found along the way</div><h2>Three problems in how timing was being measured.</h2></div>
+  <div class="find">
+    <div class="card"><div class="big">up to 30 ms</div><h3>Frames were in the wrong place</h3>
+      <p>Extracting 29.97 fps video at 30 fps shifts frames by 8.5 ms on average. We read every real frame with its true timestamp; that alone adds +0.046 F1 at 10 ms.</p><img src="img/fig_frame_offsets.png" alt="Frame timing errors after 30 fps extraction"></div>
+    <div class="card"><div class="big">±20 ms</div><h3>The dataset has its own offsets</h3>
+      <p>A model-free audit of 18,602 hits shows each recording's sound sits up to about 20 ms off its motion. No video-only model can see this, so we also report timing after per-recording calibration.</p><img src="img/fig_audit.png" alt="Hit-locked motion and per-recording lag"></div>
+    <div class="card"><div class="big">83%</div><h3>A metric that rewards silence</h3>
+      <p>Under the standard rule, a model that outputs almost-silence scores 83% at ±3 dB. We report accuracy on steps with real sound, the same steps for every model.</p><img src="img/fig_loophole.png" alt="Accuracy under two rules"></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ JOURNEY -->
+<section id="journey"><div class="wrap">
+  <div class="head"><div class="eyebrow">Journey</div><h2>From a weak first stage to a tested system in two weeks.</h2>
+    <p class="lede">Every claim was tied to a pass rule before its experiment ran. Two rules failed and are reported as failed.</p></div>
+  <div class="journey">
+    <div class="step"><div class="d">30 Oct – 2 Nov</div><div><b>Design and exact baselines</b><p>Video-Foley's targets, loss and metrics re-implemented line by line; EnvFormer, renderer and frame votes built and tested on synthetic data.</p></div></div>
+    <div class="step"><div class="d">2 – 3 Nov</div><div><b>First models, then two hidden problems</b><p>Frame timing errors from 30 fps extraction and a metric loophole, found by a diagnostics job instead of more tuning.</p></div></div>
+    <div class="step"><div class="d">3 Nov</div><div><b>Model-free audit of the dataset</b><p>Per-recording sound/motion offsets of about ±20 ms measured from 18,602 hits.</p></div></div>
+    <div class="step"><div class="d">3 – 4 Nov</div><div><b>Fixed data, 23 training runs, Video-Foley reproduced</b><p>True frame times; three seeds per model; Video-Foley's released model reproduces its own published table.</p></div></div>
+    <div class="step"><div class="d">4 – 5 Nov</div><div><b>Frame votes confirmed, a fair ReWaS baseline</b><p>Votes add a small, consistent gain over three seeds and become part of the final model.</p></div></div>
+    <div class="step"><div class="d">4 – 5 Nov</div><div><b>Real audio, editing and MMAudio</b><p>Same generator, better timing, same quality; single events edited; MMAudio sounds best but hits late.</p></div></div>
+    <div class="step"><div class="d">5 – 12 Nov</div><div><b>Paper, thesis, listening test and demos</b><p>ICME paper and M.Tech thesis drafted; final model runs live on a laptop and reproduces its Kaggle predictions exactly.</p></div></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ PAPER -->
+<section id="paper"><div class="wrap">
+  <div class="head"><div class="eyebrow">Paper</div><h2>Read the paper.</h2>
+    <p class="lede">Six pages in IEEE conference format, prepared for ICME 2027. Listening-test numbers are still being collected and appear as pending.</p></div>
+  <div class="reader">
+    <div class="thumbs" id="thumbs"></div>
+    <div class="pageview"><img id="pageImg" alt="Paper page"><div class="pager">
+      <button class="btn" id="prevPage">Previous</button><span class="mono" id="pageNo"></span><button class="btn" id="nextPage">Next</button></div></div>
+  </div>
+  <div class="docs">
+    <div class="card"><div class="k">Paper</div><h3>ICME 2027 draft</h3><p>6 pages, 6 figures, 3 tables, 34 references.</p></div>
+    <div class="card"><div class="k">Thesis</div><h3>M.Tech Dissertation Phase I</h3><p>57 pages: survey, method, every experiment and the Phase II plan.</p></div>
+    <div class="card"><div class="k">Handbook</div><h3>Project handbook</h3><p>36 pages written for a beginner: every layer, every figure, every decision.</p></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div><b style="color:var(--fg);font-family:var(--display)">Seeing Sound Events</b> · EnvFormer, Stage 1 of the FoleyScore system<br>M.Tech (Artificial Intelligence) Dissertation Phase I · AIE25017 · 2026</div>
+  <div>Data: Greatest Hits (Owens et al., CVPR 2016) · Generator: Video-Foley (TASLP 2025) · Comparison: MMAudio (CVPR 2025)</div>
+</div></footer>
+
+<script>
+const DATA = /*__DATA__*/null;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SYS = [
+  {k:'real', name:'Real recording', c:'--gt'},
+  {k:'ours', name:'EnvFormer (ours)', c:'--ours'},
+  {k:'vf', name:'Video-Foley', c:'--vf'},
+  {k:'rewas', name:'ReWaS-style', c:'--rewas'},
+  {k:'mm', name:'MMAudio', c:'--mm'}];
+
+/* ---------------- hero scope: one real test clip, hits per system, sweeping playhead */
+(function(){
+  const cv = document.getElementById('scope'), ctx = cv.getContext('2d');
+  const clip = DATA.clips[2] || DATA.clips[0];
+  const W = cv.width, H = cv.height, L = 190, R = 20, T = 30, lanes = [
+    ['hit labels', clip.gt, null, '--hit'], ['EnvFormer', clip.onsets.ours, clip.ok.ours, '--ours'], ['Video-Foley', clip.onsets.vf, clip.ok.vf, '--vf']];
+  const x = t => L + (W - L - R) * t / 10;
+  const peak = Math.max(...clip.loud, .01);
+  function env(t){ // the clip's real measured loudness (µ-law RMS, 40 ms resolution), scaled to the band
+    const i = Math.min(clip.loud.length - 1, Math.max(0, Math.floor(t / 10 * clip.loud.length))); return clip.loud[i] / peak;
+  }
+  function draw(now){
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = '22px "IBM Plex Mono", monospace'; ctx.textBaseline = 'middle';
+    // ruler
+    ctx.strokeStyle = css('--line'); ctx.fillStyle = css('--muted'); ctx.lineWidth = 2;
+    for (let s = 0; s <= 10; s++){ const X = x(s); ctx.beginPath(); ctx.moveTo(X, T); ctx.lineTo(X, H - 40); ctx.stroke(); ctx.textAlign = 'center'; ctx.fillText(s + 's', X, H - 18); }
+    // envelope band
+    const top = T + 6, eh = 150;
+    ctx.beginPath(); ctx.moveTo(L, top + eh);
+    for (let i = 0; i <= 900; i++){ const t = i / 90; ctx.lineTo(x(t), top + eh - eh * Math.min(1, env(t))); }
+    ctx.lineTo(x(10), top + eh); ctx.closePath();
+    ctx.fillStyle = css('--surface2'); ctx.fill(); ctx.strokeStyle = css('--fg2'); ctx.globalAlpha = .55; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.textAlign = 'right'; ctx.fillStyle = css('--muted'); ctx.fillText('real loudness', L - 14, top + eh / 2);
+    // lanes
+    lanes.forEach(([lab, ts, ok, col], i) => {
+      const y = top + eh + 26 + i * 64;
+      ctx.fillStyle = css('--bg2'); ctx.fillRect(L, y, W - L - R, 44);
+      ctx.fillStyle = css('--fg2'); ctx.textAlign = 'right'; ctx.fillText(lab, L - 14, y + 22);
+      ts.forEach((t, j) => { if (t < 0 || t > 10) return; const good = !ok || ok[j];
+        ctx.fillStyle = css(col); ctx.globalAlpha = good ? 1 : .35;
+        const h = good ? 36 : 16; ctx.fillRect(x(t) - 3, y + (44 - h) / 2, 6, h); ctx.globalAlpha = 1; });
+    });
+    // playhead
+    if (now !== null){ const X = x(now); ctx.strokeStyle = css('--hit'); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X, T); ctx.lineTo(X, H - 40); ctx.stroke();
+      document.getElementById('scopeTime').textContent = 't = ' + now.toFixed(2) + ' s'; }
+  }
+  draw(reduce ? null : 0);
+  if (!reduce){ let t0 = performance.now();
+    (function loop(ts){ const t = ((ts - t0) / 1000 * 1.0) % 10; draw(t); requestAnimationFrame(loop); })(t0); }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => draw(null));
+})();
+
+/* ---------------- renderer playground (the model's renderer formula, µ-law display) */
+(function(){
+  const cv = document.getElementById('rcv'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const mu = v => Math.log(1 + 63 * Math.max(v, 0)) / Math.log(64);
+  const ev = [{t:.18, a:.09, tau:.030}, {t:.48, a:.06, tau:.041}, {t:.77, a:.05, tau:.022}];
+  const $ = id => document.getElementById(id);
+  function e1(t, e){ const u = t - e.t; return e.a / (1 + Math.exp(-u / .004)) * Math.exp(-Math.max(u, 0) / e.tau); }
+  function draw(){
+    const L = 70, R = 20, T = 20, B = 60, x = t => L + (W - L - R) * t, y = v => H - B - (H - B - T) * v / .6;
+    ctx.clearRect(0, 0, W, H); ctx.font = '22px "IBM Plex Mono", monospace';
+    ctx.strokeStyle = css('--line'); ctx.lineWidth = 1.5;
+    for (let f = 0; f <= 1.0001; f += 1 / 29.97){ ctx.beginPath(); ctx.moveTo(x(f), T); ctx.lineTo(x(f), H - B); ctx.stroke(); }
+    ctx.fillStyle = css('--muted'); ctx.textAlign = 'center';
+    for (let s = 0; s <= 10; s += 2) ctx.fillText((s / 10).toFixed(1) + 's', x(s / 10), H - 24);
+    ctx.textAlign = 'right'; [0, .3, .6].forEach(v => ctx.fillText(v.toFixed(1), L - 12, y(v) + 6));
+    ev.forEach((e, i) => { ctx.beginPath(); for (let k = 0; k <= 600; k++){ const t = k / 600; ctx.lineTo(x(t), y(mu(e1(t, e)))); }
+      ctx.setLineDash([10, 8]); ctx.strokeStyle = i === 1 ? css('--hit') : css('--muted'); ctx.lineWidth = 2.5; ctx.stroke(); ctx.setLineDash([]); });
+    ctx.beginPath();
+    for (let k = 0; k <= 800; k++){ const t = k / 800; let s = 0; ev.forEach(e => s += e1(t, e) ** 2); ctx.lineTo(x(t), y(mu(Math.sqrt(s)))); }
+    ctx.strokeStyle = css('--ours'); ctx.lineWidth = 5; ctx.stroke();
+    ev.forEach((e, i) => { ctx.fillStyle = i === 1 ? css('--hit') : css('--fg2'); ctx.beginPath(); ctx.arc(x(e.t), H - B, 7, 0, 7); ctx.fill(); });
+  }
+  function sync(){
+    const m = ev[1]; m.tau = +$('tau').value / 1000; m.t = .48 + +$('shift').value / 1000; m.a = +$('peak').value / 1000;
+    $('tauv').textContent = Math.round(m.tau * 1000) + ' ms'; $('shiftv').textContent = (+$('shift').value >= 0 ? '+' : '') + $('shift').value + ' ms';
+    $('peakv').textContent = m.a.toFixed(3); draw();
+  }
+  ['tau', 'shift', 'peak'].forEach(id => $(id).addEventListener('input', () => { if (id === 'tau') document.querySelectorAll('#mat button').forEach(b => b.classList.remove('on')); sync(); }));
+  document.querySelectorAll('#mat button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#mat button').forEach(x => x.classList.toggle('on', x === b)); $('tau').value = b.dataset.tau; sync(); }));
+  sync();
+})();
+
+/* ---------------- architecture explorer */
+(function(){
+  const N = {
+    sync:{col:0, name:'Synchformer', sub:'124 × 768', cls:'frozen', tag:'Frozen feature extractor', what:'A video transformer trained to judge whether sound and picture are in sync. It knows which motions make a sound and roughly when.',
+      kv:[['layers','Conv3d patch 2×16×16 → 12 divided space-time blocks (768-d, 12 heads, MLP 3072) → spatial pooling'],['input','16 frames at 25 fps, 224 × 224'],['output','8 tokens per 0.64 s window → 124 × 768 per clip, one every 80 ms'],['weights','122.4 M, frozen']], why:'The only stream trained on audio-visual timing.'},
+    dino:{col:0, name:'DINOv2-S/14', sub:'300 × 400', cls:'frozen', tag:'Frozen feature extractor', what:'A self-supervised image transformer. It describes what is in each frame: the material being struck and where the picture changed.',
+      kv:[['layers','Conv2d patch 14×14 → 448 patches + CLS → 12 ViT blocks (384-d, 6 heads, MLP 1536, LayerScale)'],['input','every real frame, 224 × 392'],['output','CLS 384 + patch change pooled 4×4 (16) = 400 per frame'],['weights','21.7 M, frozen']], why:'Material decides loudness and decay: metal rings, grass does not.'},
+    fd:{col:0, name:'Frame difference', sub:'300 × 64', cls:'frozen', tag:'Formula, no weights', what:'The absolute difference between neighbouring grey frames, averaged on an 8 × 8 grid.',
+      kv:[['layers','none'],['output','64 numbers per frame, timed halfway between the two frames'],['weights','0']], why:'Reacts in the exact frame where the stick stops or bounces.'},
+    align:{col:1, name:'Adapters + time alignment', sub:'→ 300 × 384', cls:'ours', tag:'Trainable', what:'Each stream is normalised and projected to 384 numbers, given a learned stream tag, and resampled to the true time of every video frame. Streams are summed; a whole stream is dropped 10% of the time in training.',
+      kv:[['layers','LayerNorm + Linear (768/400/64 → 384) per stream'],['output','one 384-vector per real frame'],['weights','0.48 M']], why:'True frame times avoid the 8.5 ms average error of 30 fps extraction.'},
+    conv:{col:1, name:'2 × Conv block', sub:'kernel 5', cls:'ours', tag:'Trainable', what:'Residual Conv1d → LayerNorm → GELU, twice. Each frame sees ±4 frames (±133 ms).',
+      kv:[['layers','Conv1d 384 → 384, kernel 5, residual'],['weights','1.48 M']], why:'Sharp, local motion patterns around an impact.'},
+    tr:{col:1, name:'6 × Transformer', sub:'6 heads · RoPE', cls:'ours', tag:'Trainable', what:'Pre-norm self-attention over all 300 frames plus an MLP, six times. Rotary positions make attention depend on the distance between frames.',
+      kv:[['layers','attention (6 × 64) + MLP 384 → 1536 → 384, residual'],['output','H: 300 × 384, one vector per frame'],['weights','10.65 M (1.77 M each)']], why:'Context over the whole clip: rhythm, repeated strikes, the scene.'},
+    ev:{col:2, name:'Event head', sub:'6 numbers / frame', cls:'ours', tag:'Trainable · our contribution', what:'For every frame: is there a hit, where inside the frame, its peak, its decay, plus a vote on the exact time and how sure that vote is.',
+      kv:[['layers','Linear 384 → 384 → GELU → Linear 384 → 6'],['outputs','p, offset δ, peak A, log τ, vote confidence c, uncertainty b'],['loss','focal loss + L1 on δ, A, log τ (hit frames)']], why:'Explicit events give the timing gain and make editing possible.'},
+    votes:{col:2, name:'Frame votes', sub:'±3 frames', cls:'ours', tag:'No weights · our contribution', what:'Every frame near a hit votes for its exact time; two mean-shift steps merge the votes, weighted by confidence over uncertainty.',
+      kv:[['merge','2 mean-shift steps, bandwidth 0.35 frame'],['loss','β-NLL on the signed distance (β = 1)'],['gain','+0.015 F1 at 10 ms over 3 seeds']], why:'One frame sees a hit from one side; its neighbours see the rest.'},
+    rend:{col:2, name:'Differentiable renderer', sub:'→ 1250 steps', cls:'ours', tag:'No weights · our contribution', what:'Each event becomes a 4 ms rise and an exponential decay; energies of overlapping events add; the target\'s own smoothing filter is applied.',
+      kv:[['formula','e(t) = A·σ((t − tᵢ)/4 ms)·exp(−(t − tᵢ)₊/τ)'],['combine','E(t) = √Σ pᵢ eᵢ(t)²'],['loss','L1 to the real µ-law curve']], why:'Lets the real loudness curve train times, peaks and decays end to end.'},
+    dense:{col:2, name:'Dense head', sub:'64 classes × 1250', cls:'ours', tag:'Trainable', what:'The trunk is read at every 8 ms step, the rendered curve is added as a hint, and two convolutions classify loudness into Video-Foley\'s 64 levels.',
+      kv:[['layers','Linear 384 → 256, interpolate, + [Ê, ΔÊ], 2 × Conv1d k5, 1×1 → 64 (+32 brightness)'],['loss','Video-Foley\'s cross-entropy with Gaussian label smoothing'],['weights','0.78 M']], why:'Keeps Video-Foley\'s exact output format, so its generator works unchanged.'},
+    list:{col:3, name:'Event list', sub:'time · peak · decay', cls:'out', tag:'Output', what:'Readable, editable events. Remove, move or lengthen a hit and re-render the curve.', kv:[['example','1.697 s · peak 0.15 · decay 40 ms'],['decay vs audio','Spearman 0.66']], why:'Gives a sound designer a handle on every hit.'},
+    curve:{col:3, name:'Loudness curve', sub:'1250 × 64 classes', cls:'out', tag:'Output', what:'One loudness class every 8 ms for 10 s.', kv:[['accuracy','45.4% within ±3 dB (active steps)'],['timing','F1@25 ms 0.647']], why:'Drives the audio generator.'},
+    gen:{col:3, name:'RMS2Sound', sub:'Video-Foley, fixed', cls:'frozen', tag:'Stage 2, unchanged', what:'Video-Foley\'s released ControlNet on AudioLDM, used exactly as released (200 DDIM steps, guidance 3.5).', kv:[['why fixed','any change in the audio then comes from the curve alone']], why:'A fair test of Stage 1.'}
+  };
+  const heads = ['Inputs (frozen)', 'Trunk', 'Heads', 'Outputs'];
+  const cols = document.getElementById('cols'), det = document.getElementById('detail');
+  heads.forEach((h, c) => { const d = document.createElement('div'); d.className = 'col'; d.innerHTML = '<h4>' + h + '</h4>';
+    Object.entries(N).filter(([, n]) => n.col === c).forEach(([id, n]) => { const b = document.createElement('button');
+      b.className = 'node ' + n.cls; b.dataset.id = id; b.innerHTML = '<b>' + n.name + '</b><span>' + n.sub + '</span>';
+      b.addEventListener('click', () => show(id)); d.appendChild(b); }); cols.appendChild(d); });
+  function show(id){ const n = N[id];
+    document.querySelectorAll('.node').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+    det.innerHTML = '<div class="tag">' + n.tag + '</div><h3 style="font-size:24px">' + n.name + '</h3><p>' + n.what + '</p><dl class="kv">' +
+      n.kv.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl><p style="color:var(--fg)"><b>Why:</b> ' + n.why + '</p>'; }
+  show('ev');
+  document.querySelectorAll('.codewrap .tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.codewrap .tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.codewrap pre').forEach(p => p.hidden = p.id !== b.dataset.code); }));
+})();
+
+/* ---------------- listening demo */
+(function(){
+  const vid = document.getElementById('vid'), tracksEl = document.getElementById('tracks'), tl = document.getElementById('tl');
+  let clip = null, audios = [], cur = 1, ph = null;
+  const L = 150, W = 1000, rh = 34;
+  function svg(c){
+    const rows = [['Human labels', c.gt, null, '--hit']].concat(SYS.filter(s => s.k !== 'real').map(s => [s.name, c.onsets[s.k], c.ok[s.k], s.c]));
+    const H = rh * rows.length + 28; let s = '<svg viewBox="0 0 ' + (L + W + 10) + ' ' + H + '" role="img" aria-label="hit timeline">';
+    for (let k = 0; k <= 10; k++){ const X = L + k * W / 10; s += '<line class="grid" x1="' + X + '" y1="0" x2="' + X + '" y2="' + (H - 24) + '"/><text class="ax" x="' + X + '" y="' + (H - 6) + '" text-anchor="middle">' + k + 's</text>'; }
+    rows.forEach(([lab, ts, ok, col], i) => { const y0 = i * rh + 4;
+      s += '<text class="rl" x="' + (L - 12) + '" y="' + (y0 + rh / 2 - 1) + '" text-anchor="end" dominant-baseline="middle">' + lab + '</text>';
+      s += '<rect class="lane" x="' + L + '" y="' + y0 + '" width="' + W + '" height="' + (rh - 8) + '" rx="4"/>';
+      ts.forEach((t, j) => { if (t < 0 || t > 10) return; const X = L + t * W / 10, good = !ok || ok[j];
+        s += good ? '<rect x="' + (X - 1.6) + '" y="' + (y0 + 3) + '" width="3.2" height="' + (rh - 14) + '" rx="1" style="fill:var(' + col + ')"/>'
+                  : '<rect x="' + (X - 1) + '" y="' + (y0 + 10) + '" width="2" height="' + (rh - 28) + '" style="fill:var(' + col + ');opacity:.4"/>'; }); });
+    return s + '<line class="ph" x1="' + L + '" y1="0" x2="' + L + '" y2="' + (H - 24) + '"/></svg>';
+  }
+  function pick(i){ cur = i; [...tracksEl.children].forEach((b, j) => b.classList.toggle('on', j === i));
+    audios.forEach((a, j) => { if (j !== i) a.pause(); }); const a = audios[i];
+    if (Math.abs(a.currentTime - vid.currentTime) > .05) a.currentTime = vid.currentTime; if (!vid.paused) a.play().catch(() => {}); }
+  function load(n){
+    vid.pause(); audios.forEach(a => { a.pause(); a.src = ''; });
+    clip = DATA.clips[n]; [...document.querySelectorAll('#chips button')].forEach((b, j) => b.classList.toggle('on', j === n));
+    vid.src = 'media/c' + n + '_video.mp4'; vid.load();
+    audios = SYS.map(s => { const a = new Audio(); a.preload = 'auto'; a.src = 'media/c' + n + '_' + s.k + '.mp4'; return a; });
+    tracksEl.innerHTML = SYS.map((s, i) => '<button class="track" style="--c2:var(' + s.c + ')"><span class="key">' + (i + 1) + '</span><span class="nm"><i style="background:var(' + s.c + ')"></i>' + s.name + '</span><span class="sc">' + (s.k === 'real' ? 'reference' : 'F1 ' + clip.scores[s.k].toFixed(2)) + '</span></button>').join('');
+    [...tracksEl.children].forEach((b, i) => b.addEventListener('click', () => pick(i)));
+    tl.innerHTML = svg(clip); ph = tl.querySelector('.ph'); pick(1); document.getElementById('playBtn').textContent = 'Play';
+  }
+  document.getElementById('chips').innerHTML = DATA.clips.map((c, i) => '<button><b>Clip ' + (i + 1) + '</b><span>' + (c.mats.join(', ') || 'mixed') + ' · ' + c.gt.length + ' hits</span></button>').join('');
+  [...document.querySelectorAll('#chips button')].forEach((b, i) => b.addEventListener('click', () => load(i)));
+  const playBtn = document.getElementById('playBtn');
+  playBtn.addEventListener('click', () => { if (vid.paused){ if (vid.ended) vid.currentTime = 0; vid.play(); } else vid.pause(); });
+  document.getElementById('restartBtn').addEventListener('click', () => { vid.currentTime = 0; vid.play(); });
+  vid.addEventListener('play', () => { const a = audios[cur]; a.currentTime = vid.currentTime; a.play().catch(() => {}); playBtn.textContent = 'Pause'; });
+  vid.addEventListener('pause', () => { audios.forEach(a => a.pause()); playBtn.textContent = 'Play'; });
+  vid.addEventListener('seeked', () => { audios[cur].currentTime = vid.currentTime; });
+  vid.addEventListener('timeupdate', () => { const a = audios[cur]; if (!vid.paused && Math.abs(a.currentTime - vid.currentTime) > .08) a.currentTime = vid.currentTime;
+    const X = L + Math.min(vid.currentTime, 10) * W / 10; if (ph){ ph.setAttribute('x1', X); ph.setAttribute('x2', X); } });
+  document.addEventListener('keydown', e => { const r = document.getElementById('demo').getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    if (e.target.closest('input,textarea')) return; const k = +e.key; if (k >= 1 && k <= 5){ pick(k - 1); e.preventDefault(); }
+    if (e.code === 'Space'){ playBtn.click(); e.preventDefault(); } });
+  load(2);
+  document.getElementById('pickNote').textContent = 'The five clips are not hand-picked: among the ' + DATA.nPool + ' generated test clips with at least six labelled hits, they sit at the 20th, 40th, 50th, 60th and 80th percentile of our timing score, so some favour other systems.';
+})();
+
+/* ---------------- bars */
+function bars(id, rows, max, fmt){
+  document.getElementById(id).innerHTML = rows.map(([n, v, c, us]) => '<div class="brow' + (us ? ' us' : '') + '"><span class="nm"><i style="background:var(' + c + ')"></i>' + n + '</span><div class="track2"><div class="fill" style="width:' + (100 * v / max).toFixed(1) + '%;background:var(' + c + ')"></div></div><span class="v">' + fmt(v) + '</span></div>').join('');
+}
+bars('audioBars', [['Real-curve upper limit', .799, '--gt'], ['EnvFormer (ours)', .705, '--ours', 1], ['ReWaS-style', .644, '--rewas'], ['Video-Foley', .517, '--vf'], ['MMAudio', .269, '--mm']], 1, v => v.toFixed(3));
+bars('fadBars', [['EnvFormer (ours)', 68.9, '--ours', 1], ['ReWaS-style', 68.6, '--rewas'], ['Video-Foley', 69.7, '--vf'], ['MMAudio', 48.9, '--mm']], 90, v => v.toFixed(1));
+bars('f1Bars', [['Video-Foley (released)', .388, '--vf'], ['Video2RMS, our features', .511, '--gt'], ['ReWaS-style', .532, '--rewas'], ['EnvFormer, dense only', .576, '--muted'], ['EnvFormer (final)', .647, '--ours', 1]], .8, v => v.toFixed(3));
+bars('accBars', [['Video-Foley (released)', 36.8, '--vf'], ['Video2RMS, our features', 41.9, '--gt'], ['ReWaS-style', 44.2, '--rewas'], ['EnvFormer, dense only', 45.1, '--muted'], ['EnvFormer (final)', 45.4, '--ours', 1]], 60, v => v.toFixed(1) + '%');
+
+/* ---------------- figure tabs */
+(function(){
+  const F = [['img/fig_tolerance_thesis.png', 'Onset F1 against human hit labels as the matching tolerance grows. EnvFormer\'s events lead at every tolerance; the gap is largest between 10 and 30 ms.'],
+    ['img/fig_decay.png', 'Decay per material, predicted from video (blue) against measured in the audio (grey). Metal rings longest, rock and grass are dead, learned from video alone (Spearman 0.66).'],
+    ['img/fig_example.png', 'A test clip chosen at the median of our per-clip score, not a best case. EnvFormer\'s events sit on the labelled hits.'],
+    ['img/final.png', 'The final model running live on a laptop CPU. It reproduces its Kaggle predictions exactly: all 12 events within 0.02 ms.'],
+    ['img/fig_kshot.png', 'Calibrating with a few labelled hits of the same recording removes per-recording offsets: three hits raise F1 at 10 ms from 0.358 to 0.397.']];
+  const img = document.getElementById('figImg'), cap = document.getElementById('figCap');
+  function set(i){ img.src = F[i][0]; cap.textContent = F[i][1]; document.querySelectorAll('#figTabs button').forEach((b, j) => b.classList.toggle('on', j === i)); }
+  document.querySelectorAll('#figTabs button').forEach((b, i) => b.addEventListener('click', () => set(i))); set(0);
+})();
+
+/* ---------------- paper reader */
+(function(){
+  const n = DATA.paperPages, th = document.getElementById('thumbs'), img = document.getElementById('pageImg'), no = document.getElementById('pageNo'); let p = 1;
+  th.innerHTML = Array.from({length: n}, (_, i) => '<button aria-label="Page ' + (i + 1) + '"><img src="paper/p' + (i + 1) + '.jpg" alt=""></button>').join('');
+  function go(k){ p = Math.min(n, Math.max(1, k)); img.src = 'paper/p' + p + '.jpg'; img.alt = 'Paper page ' + p; no.textContent = 'page ' + p + ' / ' + n;
+    [...th.children].forEach((b, i) => b.classList.toggle('on', i === p - 1)); }
+  [...th.children].forEach((b, i) => b.addEventListener('click', () => go(i + 1)));
+  document.getElementById('prevPage').addEventListener('click', () => go(p - 1));
+  document.getElementById('nextPage').addEventListener('click', () => go(p + 1));
+  go(1);
+})();
+
+/* ---------------- nav highlight */
+(function(){
+  const links = [...document.querySelectorAll('.nav a')], secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  addEventListener('scroll', () => { let k = -1; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < 120) k = i; });
+    links.forEach((a, i) => a.classList.toggle('on', i === k)); }, {passive: true});
+})();
+</script>

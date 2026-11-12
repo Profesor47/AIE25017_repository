@@ -1,0 +1,24 @@
+# Video2RMS architecture and training recipe (Video-Foley), on our feature streams.
+# Set data.streams=[tsn] to train on BN-Inception RGB+flow like the original.
+data:
+  streams: [sync, dino, fdiff]
+  val_frac: 0.1
+  cache: true
+model:
+  type: video2rms
+  relu_logits: true
+loss:
+  gls_range: 2
+optim:
+  type: videofoley      # Adam(1e-3, beta1 0.5), StepLR every 100 epochs x0.5
+  lr: 1.0e-3
+  step_epochs: 100
+  gamma: 0.5
+train:
+  epochs: 500
+  batch_size: 256       # original used 512; 256 fits a 16 GB T4 (2048-d convs + BiLSTM)
+  eval_every: 10
+  amp: true
+  select: e_l1
+  seed: 123
+  workers: 2

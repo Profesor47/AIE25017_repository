@@ -1,0 +1,44 @@
+{
+ "votes_demo": {
+  "n_draws": 2000,
+  "mean_err_single_ms": 5.81056573318953,
+  "mean_err_merged_ms": 3.1463858746591122,
+  "median_err_single_ms": 4.987796038776186,
+  "median_err_merged_ms": 2.623623121250536,
+  "shown_true": 6.460887187747613,
+  "shown_err_single_ms": 4.973451098748545,
+  "shown_err_merged_ms": 2.555775444655121
+ },
+ "params": {
+  "envformer": 13534086,
+  "envformer_novote": 13533316,
+  "video2rms_released": 80168442,
+  "video2rms_ourfeats": 82693626,
+  "parts": {
+   "6 Transformer blocks": 10646784,
+   "2 Conv blocks": 1476864,
+   "Dense head": 781664,
+   "Stream adapters": 476704,
+   "Event head": 150150,
+   "Stream tags + final norm": 1920
+  }
+ },
+ "matching_demo": {
+  "tp": 2,
+  "n_pred": 6,
+  "n_gt": 5,
+  "f1": 0.3636363636363636
+ },
+ "real_clip": {
+  "clip": "2015-02-16-17-27-53_2",
+  "window_s": [
+   0.75,
+   3.25
+  ],
+  "render_l1_mu": 0.041770197451114655,
+  "render_corr": 0.8880055916684753,
+  "n_human": 15,
+  "n_auto": 15,
+  "text": "A person hit wood with a wooden stick. After that, a person hit wood with a wooden stick. After that, a person hit wood with a wooden stick. After that, a person hit wood with a wooden stick. After that, a person hit wood with a wooden stick. After that, a person hit wood with a wooden stick. After that, a person hit wood with a wooden stick."
+ }
+}

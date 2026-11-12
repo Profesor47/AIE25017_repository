@@ -1,0 +1,42 @@
+# EnvFormer, full model (all contributions on)
+data:
+  streams: [sync, dino, fdiff]     # add clip if extracted
+  val_frac: 0.1
+  cache: true
+model:
+  type: envformer
+  args:
+    d: 384
+    n_conv: 2
+    n_layers: 6
+    heads: 6
+    dropout: 0.1
+    stream_dropout: 0.1
+    use_events: true
+    use_prior: true
+    detach_prior: true
+    bright_bins: 32
+    use_votes: true       # every frame within ±vote_k frames votes for the onset time
+    vote_k: 3
+loss:
+  gls_range: 2          # Video-Foley's W=2
+  event: 1.0
+  render: 0.5
+  bright: 0.2
+  vote: 0.5
+  vote_beta: 1.0        # beta-NLL; 0 = plain Laplace NLL (less stable in tests)
+optim:
+  type: adamw_cosine
+  lr: 3.0e-4
+  wd: 0.05
+  warmup_frac: 0.05
+train:
+  epochs: 150
+  batch_size: 32
+  eval_every: 5
+  amp: true
+  ema: 0.999
+  clip_grad: 1.0
+  select: e_l1
+  seed: 0
+  workers: 2
