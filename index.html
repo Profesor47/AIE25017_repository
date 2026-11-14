@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="EnvFormer predicts explicit sound events (onset, peak, decay) and loudness envelopes from silent video for well-timed video-to-Foley generation.">
+<link rel="canonical" href="https://profesor47.github.io/EnvFormer/">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Seeing Sound Events</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one long "session" that reads like a track in a sound editor — a time ruler, lanes of hits, and panels docked beside them. */
+:root{
+  color-scheme:dark;
+  --bg:#0c0f16; --bg2:#10141d; --surface:#151a25; --surface2:#1b2130; --line:#262e3f; --line2:#323b50;
+  --fg:#e9edf4; --fg2:#b4bccc; --muted:#7e879b;
+  --ours:#5aa2ff; --hit:#ffb547; --vf:#ff7a59; --rewas:#3cc9a4; --mm:#a48bff; --gt:#d6dbe5;
+  --ours-soft:rgba(90,162,255,.14); --hit-soft:rgba(255,181,71,.13);
+  --code-bg:#0a0d13; --k:#ff8f7a; --s:#9ad59a; --c:#6b7489; --f:#7fb4ff; --nb:#ffc777; --o:#c7cfdd;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",Consolas,"Cascadia Mono",monospace;
+  --r:14px; --maxw:1180px;
+}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
+  color-scheme:light;
+  --bg:#f5f6f9; --bg2:#eef0f5; --surface:#ffffff; --surface2:#f7f8fb; --line:#e1e5ee; --line2:#cfd5e2;
+  --fg:#101521; --fg2:#3e4658; --muted:#667085;
+  --ours:#1f6fe0; --hit:#c27400; --vf:#df5430; --rewas:#0f9372; --mm:#6a4fd6; --gt:#3a4256;
+  --ours-soft:rgba(31,111,224,.10); --hit-soft:rgba(194,116,0,.10);
+  --code-bg:#0f1420; --k:#ff8f7a; --s:#9ad59a; --c:#7a8399; --f:#7fb4ff; --nb:#ffc777; --o:#c7cfdd;
+}}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f5f6f9; --bg2:#eef0f5; --surface:#ffffff; --surface2:#f7f8fb; --line:#e1e5ee; --line2:#cfd5e2;
+  --fg:#101521; --fg2:#3e4658; --muted:#667085;
+  --ours:#1f6fe0; --hit:#c27400; --vf:#df5430; --rewas:#0f9372; --mm:#6a4fd6; --gt:#3a4256;
+  --ours-soft:rgba(31,111,224,.10); --hit-soft:rgba(194,116,0,.10);
+  --code-bg:#0f1420; --k:#ff8f7a; --s:#9ad59a; --c:#7a8399; --f:#7fb4ff; --nb:#ffc777; --o:#c7cfdd;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{background:var(--bg);color:var(--fg);font:16px/1.62 var(--body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg)}
+a{color:var(--ours)}
+.wrap{max-width:var(--maxw);margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.4vw,40px);line-height:1.12;font-weight:800}
+h3{font-size:19px;font-weight:600;letter-spacing:0}
+p{margin:0;max-width:66ch}
+.eyebrow{font:500 12.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--hit)}
+.lede{color:var(--fg2);font-size:18px;max-width:62ch}
+.mono{font-family:var(--mono)}
+:focus-visible{outline:2px solid var(--ours);outline-offset:2px;border-radius:6px}
+
+/* top bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:color-mix(in srgb,var(--bg) 86%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:18px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font:800 16px var(--display);color:var(--fg);text-decoration:none;white-space:nowrap}
+.brand i{display:inline-flex;gap:2px;align-items:flex-end;height:18px}
+.brand i b{display:block;width:3px;border-radius:2px;background:var(--ours)}
+.brand i b:nth-child(1){height:40%}.brand i b:nth-child(2){height:100%;background:var(--hit)}.brand i b:nth-child(3){height:62%}.brand i b:nth-child(4){height:30%}
+.nav{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none;min-width:0}
+.nav::-webkit-scrollbar{display:none}
+.nav a{color:var(--fg2);text-decoration:none;font-size:14px;padding:7px 11px;border-radius:999px;white-space:nowrap}
+.nav a:hover{color:var(--fg);background:var(--surface2)}
+.nav a.on{color:var(--fg);background:var(--surface2)}
+
+section{padding-block:88px;border-top:1px solid var(--line)}
+section.hero{border-top:0;padding-block:64px 40px}
+.head{display:grid;gap:14px;margin-bottom:34px}
+
+/* hero */
+.hero h1{font-size:clamp(46px,7.4vw,96px);line-height:.95;font-weight:800;letter-spacing:-.035em}
+.hero h1 span{color:var(--ours)}
+.hero .sub{font:600 clamp(18px,2vw,22px)/1.35 var(--display);color:var(--fg2);max-width:34ch}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:48px;align-items:end}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;border:1px solid var(--line2);
+  background:var(--surface);color:var(--fg);font:600 15px var(--body);text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--fg2)}
+.btn.primary{background:var(--ours);border-color:var(--ours);color:#06101f}
+.btn.primary:hover{filter:brightness(1.08)}
+.scope{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 16px 10px}
+.scope-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font:500 12px var(--mono);color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
+.scope canvas{width:100%;height:auto;display:block;aspect-ratio:560/250}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font:500 12.5px var(--mono);color:var(--fg2)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:44px}
+.stat{background:var(--bg2);padding:20px 22px;display:grid;gap:6px;align-content:start}
+.stat .v{font:800 clamp(26px,3vw,34px)/1.05 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat .v small{font:500 15px var(--mono);color:var(--muted);letter-spacing:0}
+.stat .l{color:var(--fg2);font-size:14px;line-height:1.45}
+.stat.key .v{color:var(--ours)}
+
+/* problem */
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px;display:grid;gap:10px;align-content:start;min-width:0}
+.card .k{font:500 12px var(--mono);color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.card p{color:var(--fg2);font-size:15.5px}
+.flow{display:flex;align-items:stretch;gap:10px;margin-top:26px;flex-wrap:wrap}
+.flow .n{flex:1 1 150px;border:1px solid var(--line2);border-radius:12px;padding:14px 16px;background:var(--bg2);min-width:0}
+.flow .n b{display:block;font:600 15px var(--display)}.flow .n span{color:var(--fg2);font-size:13.5px}
+.flow .n.focus{border-color:var(--ours);background:var(--ours-soft)}
+.flow .arr{align-self:center;color:var(--muted);font:500 18px var(--mono)}
+
+/* renderer playground */
+.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:34px;align-items:start}
+.points{display:grid;gap:14px;margin-top:22px}
+.points div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start}
+.points b.dot{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font:600 13px var(--mono);background:var(--surface2);border:1px solid var(--line2);color:var(--fg2)}
+.points p{color:var(--fg2);font-size:15.5px}
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
+.lab canvas{width:100%;height:auto;display:block;aspect-ratio:640/300}
+.controls{display:grid;gap:14px;margin-top:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line2);background:var(--bg2);color:var(--fg2);border-radius:999px;padding:7px 13px;font:500 13.5px var(--body);cursor:pointer}
+.seg button.on{background:var(--hit-soft);border-color:var(--hit);color:var(--fg)}
+.ctl{display:grid;grid-template-columns:118px minmax(0,1fr) 74px;gap:12px;align-items:center;font-size:14px;color:var(--fg2)}
+.ctl output{font:500 13px var(--mono);color:var(--fg);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ours)}
+
+/* architecture */
+.arch{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;overflow-x:auto}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(128px,1fr));gap:14px;min-width:600px}
+.col{display:grid;gap:10px;align-content:start}
+.col h4{margin:0 0 2px;font:500 11.5px var(--mono);color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.node{width:100%;text-align:left;border:1px solid var(--line2);background:var(--bg2);color:var(--fg);border-radius:11px;padding:10px 12px;cursor:pointer;font:inherit;display:grid;gap:2px;position:relative}
+.node b{font:600 14px var(--display)}.node span{font:400 12px var(--mono);color:var(--muted)}
+.node:hover{border-color:var(--fg2)}
+.node.frozen{border-style:dashed}
+.node.ours{background:var(--ours-soft)}
+.node.on{border-color:var(--ours);box-shadow:0 0 0 1px var(--ours) inset}
+.node.out{border-color:var(--hit)}
+.dnote{margin-top:12px;font:400 12.5px var(--mono);color:var(--muted)}
+.detail{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;display:grid;gap:12px;position:sticky;top:80px}
+.detail .tag{font:500 12px var(--mono);color:var(--hit);letter-spacing:.08em;text-transform:uppercase}
+.detail p{color:var(--fg2);font-size:15px}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 14px;font-size:14px;margin:0}
+.kv dt{color:var(--muted);font:500 12.5px var(--mono);padding-top:2px}.kv dd{margin:0;color:var(--fg)}
+.codewrap{margin-top:26px;display:grid;gap:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line2);background:var(--bg2);color:var(--fg2);border-radius:9px;padding:7px 12px;font:500 13px var(--mono);cursor:pointer}
+.tabs button.on{color:var(--fg);border-color:var(--ours);background:var(--ours-soft)}
+pre.code{margin:0;background:var(--code-bg);color:var(--o);border:1px solid var(--line);border-radius:14px;padding:18px 20px;overflow:auto;max-height:440px;font:13px/1.6 var(--mono)}
+.code .k,.code .kn,.code .kc,.code .ow{color:var(--k)}.code .s,.code .s1,.code .s2,.code .sd{color:var(--s)}
+.code .c,.code .c1,.code .cm{color:var(--c);font-style:italic}.code .nf,.code .nc,.code .nb,.code .bp{color:var(--f)}
+.code .mi,.code .mf{color:var(--nb)}.code .o,.code .p,.code .n{color:var(--o)}
+
+/* demo */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chips button{border:1px solid var(--line2);background:var(--surface);color:var(--fg2);border-radius:12px;padding:9px 14px;cursor:pointer;font:inherit;text-align:left;display:grid;gap:1px}
+.chips button b{font:600 14px var(--display);color:var(--fg)}.chips button span{font:400 12px var(--mono)}
+.chips button.on{border-color:var(--hit);background:var(--hit-soft)}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:16px}
+.stage-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr);gap:18px;align-items:start}
+.stage video{width:100%;max-width:100%;aspect-ratio:456/256;background:#000;border-radius:12px;display:block}
+.tracks{display:grid;gap:8px}
+.track{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:11px 13px;border:1px solid var(--line2);border-radius:11px;background:var(--bg2);color:var(--fg);cursor:pointer;font:inherit;text-align:left}
+.track .key{font:500 11.5px var(--mono);color:var(--muted)}
+.track .nm{display:flex;align-items:center;gap:9px;font-weight:500;font-size:14.5px;min-width:0}
+.track .nm i{width:10px;height:10px;border-radius:50%;flex:none}
+.track .sc{font:500 12.5px var(--mono);color:var(--fg2);font-variant-numeric:tabular-nums}
+.track.on{border-color:var(--c2);box-shadow:inset 3px 0 0 var(--c2);background:var(--surface2)}
+.transport{display:flex;gap:8px}
+.transport button{flex:1;padding:11px;border-radius:11px;border:1px solid var(--line2);background:var(--bg2);color:var(--fg);font:600 14px var(--body);cursor:pointer}
+.transport button.go{background:var(--ours);border-color:var(--ours);color:#06101f}
+.hint{font:400 12.5px var(--mono);color:var(--muted)}
+.tl{overflow-x:auto}
+.tl svg{display:block;width:100%;min-width:560px;height:auto}
+.tl .lane{fill:var(--bg2)}.tl .grid{stroke:var(--line)}.tl .ax{fill:var(--muted);font:12px var(--mono)}
+.tl .rl{fill:var(--fg2);font:13px var(--body)}.tl .ph{stroke:var(--hit);stroke-width:2}
+.sumbars{display:grid;gap:10px;margin-top:22px}
+
+/* bars */
+.bars{display:grid;gap:11px}
+.brow{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 56px;gap:12px;align-items:center;font-size:14px}
+.brow .nm{color:var(--fg2);display:flex;gap:8px;align-items:center;min-width:0}
+.brow .nm i{width:9px;height:9px;border-radius:50%;flex:none}
+.track2{height:12px;background:var(--bg2);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.fill{height:100%;border-radius:6px}
+.brow .v{font:500 13.5px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.brow.us .nm{color:var(--fg);font-weight:600}
+.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px;display:grid;gap:14px;align-content:start;min-width:0}
+.panel .cap{font-size:13.5px;color:var(--muted)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);margin-top:18px}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+th,td{padding:11px 14px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+thead th{font:500 12px var(--mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;background:var(--surface2)}
+tbody tr:last-child td{border-bottom:0}
+tr.us td{background:var(--ours-soft);font-weight:600}
+td.best{color:var(--ours);font-weight:600}
+.figtabs{margin-top:28px}
+.figbox{background:#fff;border-radius:14px;border:1px solid var(--line);padding:10px;margin-top:12px}
+.figbox img{display:block;width:100%;height:auto}
+.figcap{color:var(--fg2);font-size:14.5px;margin-top:10px;max-width:80ch}
+
+/* editing */
+.edits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.edits figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.edits video{width:100%;display:block;aspect-ratio:456/256;background:#000}
+.edits figcaption{padding:11px 13px;display:grid;gap:2px}.edits figcaption b{font:600 14.5px var(--display)}
+.edits figcaption span{font-size:13px;color:var(--fg2)}
+.numbers{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.pill{border:1px solid var(--line2);border-radius:999px;padding:8px 14px;font-size:14px;color:var(--fg2);background:var(--surface)}
+.pill b{color:var(--fg);font-family:var(--mono);font-weight:500}
+
+/* findings */
+.find{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.find .card img{border-radius:10px;background:#fff;padding:6px;width:100%}
+.find .big{font:800 30px/1 var(--display);color:var(--hit);letter-spacing:-.02em}
+
+/* journey */
+.journey{display:grid;gap:0;border-left:2px solid var(--line2);margin-left:8px}
+.step{display:grid;grid-template-columns:108px minmax(0,1fr);gap:20px;padding:0 0 26px 22px;position:relative}
+.step::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--hit)}
+.step .d{font:500 13px var(--mono);color:var(--hit);padding-top:2px}
+.step b{font:600 16.5px var(--display);display:block;margin-bottom:3px}
+.step p{color:var(--fg2);font-size:15px}
+
+/* paper */
+.reader{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;align-items:start}
+.thumbs{display:grid;gap:10px;position:sticky;top:80px}
+.thumbs button{padding:0;border:2px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer;background:#fff;display:block}
+.thumbs button.on{border-color:var(--ours)}
+.thumbs img{display:block;width:100%;height:auto}
+.pageview{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:12px}
+.pageview img{width:100%;height:auto;border-radius:8px;background:#fff;display:block;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.docs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+
+footer{border-top:1px solid var(--line);padding-block:40px 60px;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+@media (max-width:980px){
+  .hero-grid,.play,.arch,.stage-top,.results{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .three,.find,.docs{grid-template-columns:1fr}
+  .edits{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .detail,.thumbs{position:static}
+}
+@media (max-width:620px){
+  section{padding-block:64px}
+  .nav{display:none}
+  .edits{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr}
+  .reader{grid-template-columns:1fr}.thumbs{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .ctl{grid-template-columns:90px minmax(0,1fr) 64px}
+  .step{grid-template-columns:1fr;gap:4px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="#top"><i><b></b><b></b><b></b><b></b></i>EnvFormer</a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#problem">Problem</a><a href="#idea">Idea</a><a href="#architecture">Architecture</a>
+    <a href="#demo">Listen</a><a href="#editing">Editing</a><a href="#results">Results</a>
+    <a href="#findings">Findings</a><a href="#journey">Journey</a><a href="#code">Code</a>
+  </nav>
+</div></header>
+
+<main id="top">
+<!-- ============================================================ HERO -->
+<section class="hero"><div class="wrap">
+  <div class="hero-grid">
+    <div style="display:grid;gap:22px">
+      <div class="eyebrow">M.Tech AI · Dissertation Phase I · AIE25017</div>
+      <h1>Seeing<br>Sound <span>Events</span></h1>
+      <p class="sub">Explicit, editable event prediction for well-timed video-to-Foley generation.</p>
+      <p class="lede">EnvFormer watches a silent video and writes down every impact it expects to hear: when it happens, how loud it is and how long it rings. A differentiable renderer turns that event list into the loudness curve that drives an audio generator.</p>
+      <div class="cta">
+        <a class="btn primary" href="#demo">Hear the comparison</a>
+        <a class="btn" href="#architecture">See how it works</a>
+        <a class="btn" href="https://github.com/Profesor47/EnvFormer">Get the code</a>
+      </div>
+    </div>
+    <div class="scope" aria-label="Hits in one test clip">
+      <div class="scope-top"><span>TEST CLIP · DRUMSTICK ON PLASTIC AND WOOD · 10 s</span><span id="scopeTime">t = 0.00 s</span></div>
+      <canvas id="scope" width="1120" height="500"></canvas>
+      <div class="legend" style="margin-top:8px">
+        <span><i style="background:var(--hit)"></i>human-labelled hit</span>
+        <span><i style="background:var(--ours)"></i>EnvFormer</span>
+        <span><i style="background:var(--vf)"></i>Video-Foley</span>
+      </div>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat key"><div class="v">0.388 → 0.647</div><div class="l">hits placed within 25 ms (F1), against Video-Foley's released model</div></div>
+    <div class="stat"><div class="v">36.8 → 45.4<small>%</small></div><div class="l">loudness steps within ±3 dB of the real sound</div></div>
+    <div class="stat key"><div class="v">0.517 → 0.705</div><div class="l">hit timing in the generated audio, same generator and same quality</div></div>
+    <div class="stat"><div class="v">13.5<small> M</small></div><div class="l">trainable weights, 6× fewer than Video-Foley's Video2RMS (80.2 M)</div></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ PROBLEM -->
+<section id="problem"><div class="wrap">
+  <div class="head"><div class="eyebrow">The problem</div><h2>Realistic sound is solved. Sound at the right moment is not.</h2>
+    <p class="lede">Foley artists add sound effects in sync with the picture. Automatic video-to-audio models now sound convincing, but a hit that arrives 50 ms late still feels wrong.</p></div>
+  <div class="three">
+    <div class="card"><div class="k">Two-stage Foley</div><h3>The curve decides the timing</h3>
+      <p>Video-Foley first predicts the loudness curve of the sound from the silent video, then a generator makes audio that follows that curve. Whatever the curve says, the audio does.</p></div>
+    <div class="card"><div class="k">Current Stage 1</div><h3>Frame by frame, no events</h3>
+      <p>Video2RMS maps every video frame to a loudness value. It has no notion of a hit, works on a 33 ms frame grid, and gets 36% of steps within ±3 dB.</p></div>
+    <div class="card"><div class="k">End-to-end models</div><h3>Great sound, late hits</h3>
+      <p>MMAudio, a state-of-the-art model, sounds the most real of all systems here, but its hits land about 60 ms late and scattered, and nothing can be edited.</p></div>
+  </div>
+  <div class="flow" aria-label="Two-stage pipeline">
+    <div class="n"><b>Silent video</b><span>10 s · 300 frames · 29.97 fps</span></div><div class="arr">→</div>
+    <div class="n focus"><b>Stage 1 · EnvFormer</b><span>events + loudness curve (this work)</span></div><div class="arr">→</div>
+    <div class="n"><b>Stage 2 · generator</b><span>Video-Foley's released RMS2Sound, unchanged</span></div><div class="arr">→</div>
+    <div class="n"><b>Foley audio</b><span>16 kHz, in sync</span></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ IDEA + PLAYGROUND -->
+<section id="idea"><div class="wrap">
+  <div class="play">
+    <div>
+      <div class="head" style="margin-bottom:0"><div class="eyebrow">The idea</div><h2>Predict the hits, then draw the curve from them.</h2>
+        <p class="lede">The sound of a struck object is a series of impacts. Each has a start, a peak and an exponential decay that depends on the material.</p></div>
+      <div class="points">
+        <div><b class="dot">1</b><p><b style="color:var(--fg)">Events, not frames.</b> For every frame EnvFormer predicts whether a hit starts there, where inside the frame, its peak and its decay.</p></div>
+        <div><b class="dot">2</b><p><b style="color:var(--fg)">A renderer you can train through.</b> A small formula turns the events into a loudness curve, using the same smoothing as the real target, so the model learns times, peaks and decays from the real sound.</p></div>
+        <div><b class="dot">3</b><p><b style="color:var(--fg)">No human labels.</b> Event targets are measured from the training audio itself. Human hit labels are used only to test.</p></div>
+      </div>
+    </div>
+    <div class="lab" id="renderer">
+      <div class="scope-top"><span>RENDERER · TRY IT</span><span>µ-law RMS · 1 s</span></div>
+      <canvas id="rcv" width="1280" height="600"></canvas>
+      <div class="controls">
+        <div class="seg" id="mat" role="group" aria-label="Material of the middle hit">
+          <button data-tau="62">Metal</button><button data-tau="41" class="on">Wood</button><button data-tau="16">Dirt</button><button data-tau="13">Grass</button>
+        </div>
+        <div class="ctl"><label for="tau">Decay (middle hit)</label><input id="tau" type="range" min="5" max="250" value="41"><output id="tauv">41 ms</output></div>
+        <div class="ctl"><label for="shift">Move it</label><input id="shift" type="range" min="-120" max="160" value="0"><output id="shiftv">+0 ms</output></div>
+        <div class="ctl"><label for="peak">Peak</label><input id="peak" type="range" min="10" max="100" value="60"><output id="peakv">0.06</output></div>
+      </div>
+      <p class="hint" style="margin-top:10px">Grey lines are video frames (33.4 ms). Events sit in continuous time, between frames.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- ============================================================ ARCHITECTURE -->
+<section id="architecture"><div class="wrap">
+  <div class="head"><div class="eyebrow">Architecture</div><h2>Three frozen views of the video, one small trunk, two heads.</h2>
+    <p class="lede">Click any block for its layers, tensor shapes and the reason it is there.</p></div>
+  <div class="arch">
+    <div class="diagram">
+      <div class="cols" id="cols"></div>
+      <div class="dnote">dashed = frozen, pretrained · tinted = trained by us · amber = outputs</div>
+    </div>
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+  </div>
+  <div class="codewrap">
+    <div class="tabs" role="tablist">
+      <button class="on" data-code="c-renderer">EnvelopeRenderer</button>
+      <button data-code="c-votes">aggregate_votes</button>
+      <button data-code="c-events">forward · event branch</button>
+    </div>
+    <pre class="code" id="c-renderer"><span class="k">class</span><span class="w"> </span><span class="nc">EnvelopeRenderer</span><span class="p">(</span><span class="n">nn</span><span class="o">.</span><span class="n">Module</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Events -&gt; RMS envelope at 125 fps (µ-law), smoothed exactly like the target.</span>
+
+<span class="sd">    e_i(t) = A_i * sigmoid((t - t_i)/attack) * exp(-relu(t - t_i)/tau_i)</span>
+<span class="sd">    E(t)   = sqrt(sum_i p_i * e_i(t)^2)          (energies of events add)</span>
+<span class="sd">    out    = mu_law( filtfilt_kernel * E )</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">n_video</span><span class="o">=</span><span class="n">R</span><span class="o">.</span><span class="n">N_VIDEO</span><span class="p">,</span> <span class="n">fps</span><span class="o">=</span><span class="n">R</span><span class="o">.</span><span class="n">VIDEO_FPS</span><span class="p">,</span> <span class="n">n_rms</span><span class="o">=</span><span class="n">R</span><span class="o">.</span><span class="n">N_RMS</span><span class="p">,</span> <span class="n">attack</span><span class="o">=</span><span class="mf">0.004</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fps</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">attack</span> <span class="o">=</span> <span class="n">fps</span><span class="p">,</span> <span class="n">attack</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">register_buffer</span><span class="p">(</span><span class="s2">&quot;t_rms&quot;</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">R</span><span class="o">.</span><span class="n">rms_frame_times</span><span class="p">(</span><span class="n">n_rms</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span> <span class="n">persistent</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">register_buffer</span><span class="p">(</span><span class="s2">&quot;frame_idx&quot;</span><span class="p">,</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_video</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">float32</span><span class="p">),</span> <span class="n">persistent</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="n">k</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">R</span><span class="o">.</span><span class="n">filtfilt_kernel</span><span class="p">(</span><span class="n">n_rms</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">register_buffer</span><span class="p">(</span><span class="s2">&quot;kernel&quot;</span><span class="p">,</span> <span class="n">k</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">persistent</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">forward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">off</span><span class="p">,</span> <span class="n">amp_mu</span><span class="p">,</span> <span class="n">log_tau</span><span class="p">,</span> <span class="n">frame_t</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>   <span class="c1"># all (B, T_video)</span>
+        <span class="n">p</span><span class="p">,</span> <span class="n">off</span><span class="p">,</span> <span class="n">amp_mu</span><span class="p">,</span> <span class="n">log_tau</span> <span class="o">=</span> <span class="p">(</span><span class="n">t</span><span class="o">.</span><span class="n">float</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">off</span><span class="p">,</span> <span class="n">amp_mu</span><span class="p">,</span> <span class="n">log_tau</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">frame_t</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">t_on</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">frame_idx</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="n">off</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">fps</span>      <span class="c1"># (B, T)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">t_on</span> <span class="o">=</span> <span class="n">frame_t</span><span class="o">.</span><span class="n">float</span><span class="p">()</span> <span class="o">+</span> <span class="n">off</span> <span class="o">*</span> <span class="n">period</span>
+        <span class="n">A</span> <span class="o">=</span> <span class="n">R</span><span class="o">.</span><span class="n">inverse_mu_law</span><span class="p">(</span><span class="n">amp_mu</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+        <span class="n">tau</span> <span class="o">=</span> <span class="n">log_tau</span><span class="o">.</span><span class="n">exp</span><span class="p">()</span><span class="o">.</span><span class="n">clamp</span><span class="p">(</span><span class="mf">0.005</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">)</span>
+        <span class="n">u</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">t_rms</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">-</span> <span class="n">t_on</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span>        <span class="c1"># (B, T, N)</span>
+        <span class="n">e</span> <span class="o">=</span> <span class="n">A</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">u</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">attack</span><span class="p">)</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">F</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">u</span><span class="p">)</span> <span class="o">/</span> <span class="n">tau</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="kc">None</span><span class="p">])</span>
+        <span class="n">E</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">p</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">e</span><span class="o">.</span><span class="n">pow</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="mf">1e-10</span><span class="p">)</span>  <span class="c1"># (B, N)</span>
+        <span class="n">K</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kernel</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">Ef</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">conv1d</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">pad</span><span class="p">(</span><span class="n">E</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span> <span class="p">(</span><span class="n">K</span> <span class="o">//</span> <span class="mi">2</span><span class="p">,</span> <span class="n">K</span> <span class="o">//</span> <span class="mi">2</span><span class="p">),</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;reflect&quot;</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">kernel</span><span class="p">)</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">R</span><span class="o">.</span><span class="n">mu_law</span><span class="p">(</span><span class="n">Ef</span><span class="o">.</span><span class="n">clamp_min</span><span class="p">(</span><span class="mf">0.0</span><span class="p">))</span>
+</pre>
+    <pre class="code" id="c-votes" hidden>    <span class="k">def</span><span class="w"> </span><span class="nf">aggregate_votes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">vote_logit</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Every frame j votes for the onset at v_j = j + r_j (in frames). For each frame i,</span>
+<span class="sd">        start at its own vote and run a few mean-shift steps over the votes of frames</span>
+<span class="sd">        i-K..i+K, weighted by confidence / uncertainty. Returns the merged onset position</span>
+<span class="sd">        relative to frame i (differentiable). All inputs (B, T).&quot;&quot;&quot;</span>
+        <span class="n">K</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vote_k</span>
+        <span class="n">B</span><span class="p">,</span> <span class="n">T</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">shape</span>
+        <span class="n">idx</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">r</span><span class="o">.</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">r</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+        <span class="n">v</span> <span class="o">=</span> <span class="n">idx</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="n">r</span>                                           <span class="c1"># absolute vote positions</span>
+        <span class="n">w</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">vote_logit</span><span class="p">)</span> <span class="o">/</span> <span class="n">b</span>                           <span class="c1"># confidence / uncertainty</span>
+        <span class="n">pad</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">F</span><span class="o">.</span><span class="n">pad</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="p">(</span><span class="n">K</span><span class="p">,</span> <span class="n">K</span><span class="p">))</span><span class="o">.</span><span class="n">unfold</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">K</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>    <span class="c1"># (B, T, 2K+1)</span>
+        <span class="n">vw</span><span class="p">,</span> <span class="n">ww</span> <span class="o">=</span> <span class="n">pad</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="n">pad</span><span class="p">(</span><span class="n">w</span><span class="p">)</span>                                     <span class="c1"># padded slots get weight 0</span>
+        <span class="n">m</span> <span class="o">=</span> <span class="n">v</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">vote_iters</span><span class="p">):</span>
+            <span class="n">k</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">((</span><span class="n">vw</span> <span class="o">-</span> <span class="n">m</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="kc">None</span><span class="p">])</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">vote_bw</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+            <span class="n">a</span> <span class="o">=</span> <span class="n">ww</span> <span class="o">*</span> <span class="n">k</span>
+            <span class="n">m</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span> <span class="o">*</span> <span class="n">vw</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="mf">1e-6</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">m</span> <span class="o">-</span> <span class="n">idx</span><span class="p">[</span><span class="kc">None</span><span class="p">]</span>
+</pre>
+    <pre class="code" id="c-events" hidden>        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_events</span><span class="p">:</span>
+            <span class="n">ev</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ev_head</span><span class="p">(</span><span class="n">h</span><span class="p">)</span><span class="o">.</span><span class="n">float</span><span class="p">()</span>
+            <span class="n">out</span><span class="p">[</span><span class="s2">&quot;ev_logit&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">ev</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+            <span class="n">out</span><span class="p">[</span><span class="s2">&quot;ev_amp&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">ev</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>
+            <span class="n">out</span><span class="p">[</span><span class="s2">&quot;ev_logtau&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">ev</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">+</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">0.05</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_votes</span><span class="p">:</span>
+                <span class="c1"># signed distance (frames) from this frame&#39;s start to the nearest onset, in (-K, K+1);</span>
+                <span class="c1"># on the onset&#39;s own frame it equals the sub-frame offset</span>
+                <span class="n">K</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">vote_k</span>
+                <span class="n">out</span><span class="p">[</span><span class="s2">&quot;ev_off&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">+</span> <span class="p">(</span><span class="n">K</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">tanh</span><span class="p">(</span><span class="n">ev</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+                <span class="n">out</span><span class="p">[</span><span class="s2">&quot;vote_logit&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">ev</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span>
+                <span class="n">out</span><span class="p">[</span><span class="s2">&quot;vote_b&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">softplus</span><span class="p">(</span><span class="n">ev</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">5</span><span class="p">])</span> <span class="o">+</span> <span class="mf">0.05</span>
+                <span class="n">out</span><span class="p">[</span><span class="s2">&quot;ev_t&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">aggregate_votes</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="s2">&quot;ev_off&quot;</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="s2">&quot;vote_logit&quot;</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="s2">&quot;vote_b&quot;</span><span class="p">])</span>
+            <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_offset</span><span class="p">:</span>
+                <span class="n">out</span><span class="p">[</span><span class="s2">&quot;ev_off&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">ev</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+            <span class="k">else</span><span class="p">:</span>                                               <span class="c1"># frame-level baseline</span>
+                <span class="n">out</span><span class="p">[</span><span class="s2">&quot;ev_off&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full_like</span><span class="p">(</span><span class="n">ev</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="mf">0.5</span><span class="p">)</span>
+                <span class="n">out</span><span class="p">[</span><span class="s2">&quot;fixed_offset&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">t_off</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;ev_t&quot;</span><span class="p">,</span> <span class="n">out</span><span class="p">[</span><span class="s2">&quot;ev_off&quot;</span><span class="p">])</span>
+            <span class="n">env</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">renderer</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="s2">&quot;ev_logit&quot;</span><span class="p">]),</span> <span class="n">t_off</span><span class="p">,</span> <span class="n">out</span><span class="p">[</span><span class="s2">&quot;ev_amp&quot;</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="s2">&quot;ev_logtau&quot;</span><span class="p">],</span>
+                                <span class="n">out</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;frame_t&quot;</span><span class="p">),</span> <span class="n">out</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;period&quot;</span><span class="p">))</span>
+            <span class="n">out</span><span class="p">[</span><span class="s2">&quot;env_mu&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">env</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_prior</span><span class="p">:</span>
+                <span class="n">pr</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">detach_prior</span> <span class="k">else</span> <span class="n">env</span>
+                <span class="n">prior</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">pr</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">pad</span><span class="p">(</span><span class="n">pr</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">:]</span> <span class="o">-</span> <span class="n">pr</span><span class="p">[:,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">))],</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># (B, 2, N)</span>
+</pre>
+    <p class="hint">From <span class="mono">foleyscore/models/envformer.py</span>, the file that defines the whole model.</p>
+  </div>
+</div></section>
+
+<!-- ============================================================ DEMO -->
+<section id="demo"><div class="wrap">
+  <div class="head"><div class="eyebrow">Listen</div><h2>Same video, five soundtracks. Which one hits on time?</h2>
+    <p class="lede">Press play, then switch soundtracks while the picture runs. EnvFormer, Video-Foley and the ReWaS-style model all use Video-Foley's own generator with the same prompt and seed, so only the predicted curve differs.</p></div>
+  <div class="chips" id="chips" role="tablist" aria-label="Test clips"></div>
+  <div class="stage">
+    <div class="stage-top">
+      <video id="vid" muted playsinline preload="auto"></video>
+      <div style="display:grid;gap:10px">
+        <div class="tracks" id="tracks"></div>
+        <div class="transport"><button class="go" id="playBtn">Play</button><button id="restartBtn">Restart</button></div>
+        <div class="hint">Keys 1–5 switch soundtrack · space plays and pauses</div>
+      </div>
+    </div>
+    <div class="tl" id="tl"></div>
+    <div class="hint">Each lane marks the hits found in that soundtrack. Tall marks fall within 50 ms of a human-labelled hit; short faint marks are extra sounds.</div>
+  </div>
+  <div class="results" style="margin-top:22px">
+    <div class="panel"><h3>Across all 240 generated test clips</h3><div class="bars" id="audioBars"></div>
+      <div class="cap">Hit timing of the generated audio (F1 within 50 ms against human labels).</div></div>
+    <div class="panel"><h3>And the price of each soundtrack</h3><div class="bars" id="fadBars"></div>
+      <div class="cap">Audio quality (FAD, lower is better). Same generator gives the same quality; MMAudio sounds best but times worst.</div></div>
+  </div>
+  <p class="hint" style="margin-top:14px" id="pickNote"></p>
+</div></section>
+
+<!-- ============================================================ EDITING -->
+<section id="editing"><div class="wrap">
+  <div class="head"><div class="eyebrow">Editing</div><h2>Because the hits are explicit, you can change one.</h2>
+    <p class="lede">One predicted event is removed, moved 150 ms later, or made to ring four times longer. The edited list is rendered and sent to the generator with the same prompt and seed.</p></div>
+  <div class="edits">
+    <figure><video controls preload="metadata" src="media/edit_base.mp4"></video><figcaption><b>Original</b><span>predicted events</span></figcaption></figure>
+    <figure><video controls preload="metadata" src="media/edit_remove.mp4"></video><figcaption><b>Remove</b><span>the marked hit is gone</span></figcaption></figure>
+    <figure><video controls preload="metadata" src="media/edit_shift.mp4"></video><figcaption><b>Shift +150 ms</b><span>the hit moves later</span></figcaption></figure>
+    <figure><video controls preload="metadata" src="media/edit_decay.mp4"></video><figcaption><b>Decay × 4</b><span>the hit rings longer</span></figcaption></figure>
+  </div>
+  <div class="numbers">
+    <span class="pill">removed hit gone in <b>97.5%</b> of 40 clips</span>
+    <span class="pill">moved hit at its new time in <b>95%</b> (chance 15%)</span>
+    <span class="pill">decay ×4 gives <b>×3.36</b></span>
+    <span class="pill">rest of the clip unchanged, correlation <b>0.994</b></span>
+  </div>
+</div></section>
+
+<!-- ============================================================ RESULTS -->
+<section id="results"><div class="wrap">
+  <div class="head"><div class="eyebrow">Results</div><h2>Better timing at every tolerance, with a sixth of the weights.</h2>
+    <p class="lede">Greatest Hits test set, 732 clips, mean of three training seeds. Every difference against Video-Foley is significant (paired bootstrap over recordings, p &lt; 0.001).</p></div>
+  <div class="results">
+    <div class="panel"><h3>Hits placed within 25 ms</h3><div class="bars" id="f1Bars"></div><div class="cap">Onset F1 against human hit labels.</div></div>
+    <div class="panel"><h3>Loudness within ±3 dB</h3><div class="bars" id="accBars"></div><div class="cap">Share of 8 ms steps with real sound where the predicted loudness is within ±3 dB.</div></div>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Model</th><th>E-L1 ↓</th><th>±1 dB</th><th>±3 dB</th><th>±6 dB</th><th>F1@10</th><th>F1@25</th><th>F1@50</th><th>median ms</th><th>weights</th></tr></thead>
+    <tbody>
+      <tr><td>Video-Foley (released checkpoint)</td><td>0.044</td><td>18.2</td><td>36.8</td><td>51.0</td><td>.174</td><td>.388</td><td>.580</td><td>21.6</td><td>80.2 M</td></tr>
+      <tr><td>Video2RMS architecture, our features</td><td>0.040</td><td>21.2</td><td>41.9</td><td>57.2</td><td>.241</td><td>.511</td><td>.713</td><td>18.0</td><td>82.7 M</td></tr>
+      <tr><td>ReWaS-style regressor</td><td class="best">0.028</td><td class="best">23.5</td><td>44.2</td><td>59.5</td><td>.245</td><td>.532</td><td>.736</td><td>17.9</td><td>4.0 M</td></tr>
+      <tr><td>EnvFormer, dense head only</td><td>0.035</td><td>23.0</td><td>45.1</td><td>61.1</td><td>.305</td><td>.576</td><td>.718</td><td>13.3</td><td>13.4 M</td></tr>
+      <tr class="us"><td>EnvFormer (final)</td><td>0.035</td><td>23.1</td><td class="best">45.4</td><td class="best">61.4</td><td class="best">.358</td><td class="best">.647</td><td class="best">.793</td><td class="best">12.4</td><td>13.5 M</td></tr>
+    </tbody></table></div>
+  <p class="hint" style="margin-top:10px">The L2 regressor keeps the lowest average loudness error but smears onsets; EnvFormer is better at ±3 and ±6 dB and far better in timing.</p>
+  <div class="figtabs">
+    <div class="tabs" id="figTabs">
+      <button class="on" data-fig="0">Timing vs tolerance</button><button data-fig="1">Decay per material</button>
+      <button data-fig="2">A median test clip</button><button data-fig="3">Final model, live</button><button data-fig="4">Calibration</button>
+    </div>
+    <div class="figbox"><img id="figImg" src="img/fig_tolerance_thesis.png" alt=""></div>
+    <p class="figcap" id="figCap"></p>
+  </div>
+</div></section>
+
+<!-- ============================================================ FINDINGS -->
+<section id="findings"><div class="wrap">
+  <div class="head"><div class="eyebrow">What we found along the way</div><h2>Three problems in how timing was being measured.</h2></div>
+  <div class="find">
+    <div class="card"><div class="big">up to 30 ms</div><h3>Frames were in the wrong place</h3>
+      <p>Extracting 29.97 fps video at 30 fps shifts frames by 8.5 ms on average. We read every real frame with its true timestamp; that alone adds +0.046 F1 at 10 ms.</p><img src="img/fig_frame_offsets.png" alt="Frame timing errors after 30 fps extraction"></div>
+    <div class="card"><div class="big">±20 ms</div><h3>The dataset has its own offsets</h3>
+      <p>A model-free audit of 18,602 hits shows each recording's sound sits up to about 20 ms off its motion. No video-only model can see this, so we also report timing after per-recording calibration.</p><img src="img/fig_audit.png" alt="Hit-locked motion and per-recording lag"></div>
+    <div class="card"><div class="big">83%</div><h3>A metric that rewards silence</h3>
+      <p>Under the standard rule, a model that outputs almost-silence scores 83% at ±3 dB. We report accuracy on steps with real sound, the same steps for every model.</p><img src="img/fig_loophole.png" alt="Accuracy under two rules"></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ JOURNEY -->
+<section id="journey"><div class="wrap">
+  <div class="head"><div class="eyebrow">Journey</div><h2>From a weak first stage to a tested system in two weeks.</h2>
+    <p class="lede">Every claim was tied to a pass rule before its experiment ran. Two rules failed and are reported as failed.</p></div>
+  <div class="journey">
+    <div class="step"><div class="d">30 Oct – 2 Nov</div><div><b>Design and exact baselines</b><p>Video-Foley's targets, loss and metrics re-implemented line by line; EnvFormer, renderer and frame votes built and tested on synthetic data.</p></div></div>
+    <div class="step"><div class="d">2 – 3 Nov</div><div><b>First models, then two hidden problems</b><p>Frame timing errors from 30 fps extraction and a metric loophole, found by a diagnostics job instead of more tuning.</p></div></div>
+    <div class="step"><div class="d">3 Nov</div><div><b>Model-free audit of the dataset</b><p>Per-recording sound/motion offsets of about ±20 ms measured from 18,602 hits.</p></div></div>
+    <div class="step"><div class="d">3 – 4 Nov</div><div><b>Fixed data, 23 training runs, Video-Foley reproduced</b><p>True frame times; three seeds per model; Video-Foley's released model reproduces its own published table.</p></div></div>
+    <div class="step"><div class="d">4 – 5 Nov</div><div><b>Frame votes confirmed, a fair ReWaS baseline</b><p>Votes add a small, consistent gain over three seeds and become part of the final model.</p></div></div>
+    <div class="step"><div class="d">4 – 5 Nov</div><div><b>Real audio, editing and MMAudio</b><p>Same generator, better timing, same quality; single events edited; MMAudio sounds best but hits late.</p></div></div>
+    <div class="step"><div class="d">5 – 12 Nov</div><div><b>Paper, thesis, listening test and demos</b><p>ICME paper and M.Tech thesis drafted; final model runs live on a laptop and reproduces its Kaggle predictions exactly.</p></div></div>
+  </div>
+</div></section>
+
+<!-- ============================================================ CODE -->
+<section id="code"><div class="wrap">
+  <div class="head"><div class="eyebrow">Open source</div><h2>Code, model and data.</h2>
+    <p class="lede">Everything needed to check or extend the results is public under the MIT licence.</p></div>
+  <div class="docs">
+    <a class="card" href="https://github.com/Profesor47/EnvFormer" style="text-decoration:none;color:inherit"><div class="k">Code</div><h3>GitHub repository</h3><p>Model, feature extractors, training, Kaggle notebooks, tests and every analysis report.</p></a>
+    <a class="card" href="https://github.com/Profesor47/EnvFormer/releases/tag/v1.0" style="text-decoration:none;color:inherit"><div class="k">Model</div><h3>Trained EnvFormer (v1.0)</h3><p>13.5 M parameters with its configuration and checksums; loads on a CPU.</p></a>
+    <div class="card"><div class="k">Paper</div><h3>Under review</h3><p>A paper describing this work is under double-blind review. It will be linked here after the review.</p></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div><b style="color:var(--fg);font-family:var(--display)">Seeing Sound Events</b> · EnvFormer, Stage 1 of the FoleyScore system<br>M.Tech (Artificial Intelligence) Dissertation Phase I · AIE25017 · 2026</div>
+  <div>Data: Greatest Hits (Owens et al., CVPR 2016) · Generator: Video-Foley (TASLP 2025) · Comparison: MMAudio (CVPR 2025)</div>
+</div></footer>
+
+<script>
+const DATA = {"clips":[{"n":0,"cid":"2015-10-04-21-04-43-323_1","mats":["dirt","gravel"],"gt":[0.1464,0.6758,1.058,1.4483,1.9492,2.2682,3.9958,4.6074,4.9275,5.2591,5.8641,6.4534,7.0373,7.5906,8.1696,8.7694,9.3598,9.9483],"scores":{"real":0.698,"ours":0.571,"vf":0.478,"rewas":0.703,"mm":0.278},"loud":[0.003,0.153,0.339,0.375,0.479,0.447,0.185,0.171,0.025,0.038,0.022,0.024,0.025,0.028,0.07,0.0,0.494,0.525,0.397,0.533,0.524,0.319,0.451,0.452,0.222,0.037,0.039,0.059,0.055,0.025,0.044,0.049,0.02,0.075,0.1,0.281,0.513,0.52,0.514,0.52,0.477,0.195,0.095,0.09,0.008,0.004,0.025,0.014,0.318,0.518,0.538,0.511,0.263,0.056,0.058,0.004,0.012,0.017,0.02,0.009,0.002,0.003,0.006,0.012,0.014,0.011,0.003,0.002,0.003,0.009,0.023,0.021,0.001,0.004,0.003,0.007,0.02,0.019,0.019,0.028,0.019,0.014,0.02,0.015,0.018,0.018,0.012,0.006,0.016,0.019,0.013,0.006,0.007,0.015,0.012,0.044,0.051,0.114,0.415,0.484,0.651,0.662,0.551,0.341,0.294,0.099,0.033,0.018,0.014,0.016,0.017,0.014,0.08,0.0,0.461,0.506,0.46,0.561,0.552,0.408,0.179,0.126,0.075,0.054,0.056,0.002,0.021,0.013,0.049,0.083,0.088,0.446,0.548,0.527,0.307,0.154,0.01,0.018,0.016,0.007,0.006,0.023,0.008,0.064,0.06,0.279,0.528,0.529,0.476,0.396,0.075,0.091,0.07,0.105,0.111,0.083,0.049,0.019,0.055,0.028,0.235,0.303,0.205,0.021,0.031,0.0,0.007,0.001,0.008,0.008,0.032,0.033,0.03,0.059,0.015,0.425,0.434,0.14,0.057,0.047,0.008,0.011,0.001,0.0,0.029,0.018,0.109,0.123,0.276,0.595,0.578,0.0,0.123,0.053,0.029,0.026,0.003,0.007,0.008,0.011,0.0,0.053,0.018,0.313,0.386,0.271,0.034,0.048,0.0,0.012,0.006,0.009,0.008,0.005,0.008,0.01,0.048,0.0,0.312,0.366,0.237,0.034,0.045,0.001,0.011,0.007,0.023,0.021,0.042,0.041,0.064,0.135,0.0,0.629,0.645,0.333,0.139,0.122,0.018,0.031,0.0,0.007,0.0,0.021,0.007,0.086,0.09,0.278,0.535,0.521],"onsets":{"real":[0.1115,0.1795,0.2485,0.6585,0.7445,0.9215,1.3835,1.4545,1.5325,1.5865,1.9475,3.9465,4.0435,4.6055,4.8475,5.2785,5.3795,5.8625,6.4415,7.0365,7.5885,8.1675,8.7485,9.3575,9.9465],"ours":[0.1275,0.1765,0.7375,0.8315,1.3325,1.5065,1.9955,2.1035,3.9995,4.1165,4.6185,4.7355,5.1655,5.2315,5.3385,6.3555,6.4755,7.0535,7.1495,7.6305,8.2045,8.7965,9.3705,9.9475],"vf":[0.6685,0.8275,1.4545,1.5605,1.6355,2.0015,2.1235,3.9815,4.1225,4.8145,5.2075,5.2915,5.3535,6.3545,6.4755,6.6105,7.0205,7.4085,7.5875,8.0485,8.1595,8.2595,8.7765,8.8475,9.2415,9.3585,9.4565,9.9225],"rewas":[0.1355,0.2065,0.7235,1.3325,1.4495,1.6365,1.9895,3.9745,4.6155,4.7585,5.1745,5.8675,6.4555,7.0275,7.6175,8.1735,8.7685,9.3685,9.8685],"mm":[0.0305,0.5095,0.7295,1.0685,1.2955,1.5625,1.9995,3.9855,4.8155,5.2955,5.9335,6.4975,7.0595,7.6465,8.2315,8.8225,8.9215,9.4275]},"ok":{"real":[false,true,false,true,false,false,false,true,false,false,true,false,true,true,false,true,false,true,true,true,true,true,true,true,true],"ours":[true,false,false,false,false,false,true,false,true,false,true,false,false,true,false,false,true,true,false,true,true,true,true,true],"vf":[true,false,true,false,false,false,false,true,false,false,false,true,false,false,true,false,true,false,true,false,true,false,true,false,false,true,false,true],"rewas":[true,false,true,false,true,false,true,true,true,false,false,true,true,true,true,true,true,true,false],"mm":[false,false,false,true,false,false,false,true,false,true,false,true,true,false,false,false,false,false]}},{"n":1,"cid":"2015-09-12-04-15-35-174_4","mats":["drywall"],"gt":[0.8843,1.5941,2.2431,3.0462,3.9325,4.4175,5.1659,6.0829,6.8431,7.4186,8.128,8.868,9.5138,9.9797],"scores":{"real":0.966,"ours":0.696,"vf":0.32,"rewas":0.741,"mm":0.375},"loud":[0.0,0.001,0.001,0.003,0.007,0.007,0.006,0.002,0.012,0.013,0.005,0.003,0.005,0.004,0.002,0.001,0.008,0.011,0.004,0.053,0.0,0.37,0.454,0.407,0.255,0.216,0.134,0.074,0.053,0.021,0.005,0.005,0.001,0.012,0.014,0.008,0.016,0.028,0.028,0.323,0.343,0.263,0.172,0.124,0.065,0.035,0.017,0.007,0.003,0.002,0.011,0.013,0.017,0.062,0.0,0.452,0.495,0.402,0.252,0.214,0.125,0.088,0.04,0.016,0.007,0.007,0.009,0.007,0.008,0.01,0.129,0.137,0.07,0.048,0.0,0.317,0.397,0.352,0.208,0.166,0.084,0.041,0.015,0.014,0.011,0.0,0.001,0.0,0.0,0.0,0.002,0.002,0.002,0.009,0.0,0.035,0.025,0.242,0.393,0.379,0.228,0.173,0.1,0.049,0.018,0.008,0.0,0.027,0.023,0.178,0.335,0.331,0.224,0.162,0.116,0.088,0.076,0.065,0.061,0.029,0.01,0.003,0.002,0.003,0.005,0.0,0.025,0.0,0.246,0.321,0.29,0.178,0.136,0.099,0.103,0.094,0.054,0.024,0.017,0.043,0.057,0.053,0.033,0.009,0.003,0.002,0.01,0.012,0.01,0.059,0.0,0.441,0.496,0.427,0.291,0.247,0.133,0.085,0.045,0.021,0.011,0.008,0.007,0.011,0.009,0.005,0.006,0.006,0.033,0.0,0.309,0.366,0.313,0.181,0.132,0.055,0.039,0.023,0.006,0.004,0.009,0.001,0.034,0.03,0.195,0.378,0.371,0.241,0.223,0.174,0.141,0.141,0.09,0.073,0.026,0.01,0.005,0.003,0.005,0.0,0.021,0.0,0.224,0.308,0.293,0.231,0.204,0.137,0.071,0.026,0.013,0.01,0.0,0.004,0.005,0.0,0.015,0.009,0.058,0.071,0.17,0.511,0.512,0.323,0.251,0.196,0.092,0.075,0.028,0.014,0.01,0.004,0.013,0.01,0.04,0.055,0.1,0.456,0.466,0.323,0.222,0.176,0.088,0.056,0.024,0.006,0.038,0.028,0.238,0.422],"onsets":{"real":[0.8825,1.5925,2.2415,2.8265,3.0445,3.9305,4.4155,5.1385,6.0805,6.8415,7.4165,8.1265,8.8665,9.5115,9.9775],"ours":[1.5885,2.2475,2.3715,3.0355,3.9405,6.1225,6.8715,8.8675,9.5365],"vf":[0.7895,1.5565,2.3245,4.8835,6.0115,6.2925,7.3995,7.8145,8.1345,8.5425,9.5175],"rewas":[0.9215,1.5905,2.2605,2.8125,3.0145,3.9215,5.1925,6.1535,6.8825,7.4585,8.0415,8.8785,9.5195],"mm":[0.0495,0.8475,1.2285,1.3085,1.5675,2.1145,2.4215,2.5135,2.9445,3.8475,4.1375,4.9365,6.0435,6.8005,7.3775,8.1275,8.9255,9.6705]},"ok":{"real":[true,true,true,false,true,true,true,true,true,true,true,true,true,true,true],"ours":[true,true,false,true,true,true,true,true,true],"vf":[false,true,false,false,false,false,true,false,true,false,true],"rewas":[true,true,true,false,true,true,true,false,true,true,false,true,true],"mm":[false,true,false,false,true,false,false,false,false,false,false,false,true,true,true,true,false,false]}},{"n":2,"cid":"2015-09-18-04-24-32-123_4","mats":["plastic","wood"],"gt":[0.532,1.3186,1.9938,2.5621,3.132,3.7743,4.3971,5.1062,8.1133,8.7457,9.39],"scores":{"real":1.0,"ours":0.741,"vf":0.364,"rewas":0.417,"mm":0.118},"loud":[0.003,0.01,0.01,0.001,0.002,0.001,0.008,0.014,0.015,0.0,0.051,0.025,0.303,0.411,0.361,0.159,0.162,0.099,0.075,0.062,0.038,0.029,0.02,0.018,0.014,0.007,0.005,0.016,0.017,0.038,0.082,0.0,0.52,0.546,0.421,0.286,0.257,0.174,0.147,0.105,0.088,0.08,0.068,0.04,0.04,0.039,0.049,0.064,0.105,0.473,0.481,0.301,0.216,0.194,0.111,0.098,0.071,0.051,0.051,0.048,0.032,0.092,0.0,0.507,0.549,0.431,0.261,0.251,0.153,0.142,0.108,0.082,0.053,0.045,0.016,0.084,0.048,0.375,0.492,0.442,0.206,0.208,0.135,0.109,0.081,0.055,0.039,0.026,0.019,0.026,0.002,0.058,0.031,0.325,0.447,0.405,0.192,0.194,0.129,0.093,0.075,0.044,0.031,0.022,0.016,0.014,0.037,0.057,0.0,0.391,0.411,0.276,0.166,0.151,0.077,0.071,0.046,0.023,0.017,0.012,0.018,0.009,0.021,0.006,0.097,0.103,0.296,0.596,0.592,0.379,0.311,0.266,0.19,0.16,0.125,0.101,0.077,0.055,0.041,0.026,0.023,0.015,0.035,0.037,0.013,0.014,0.012,0.0,0.016,0.018,0.007,0.002,0.005,0.007,0.005,0.005,0.003,0.01,0.01,0.001,0.001,0.004,0.006,0.022,0.023,0.005,0.008,0.009,0.002,0.021,0.021,0.005,0.017,0.013,0.002,0.003,0.001,0.004,0.005,0.002,0.004,0.011,0.011,0.003,0.001,0.001,0.001,0.002,0.002,0.008,0.008,0.004,0.013,0.03,0.028,0.018,0.045,0.062,0.046,0.07,0.115,0.104,0.621,0.639,0.49,0.374,0.347,0.196,0.205,0.154,0.106,0.105,0.057,0.053,0.037,0.097,0.105,0.292,0.617,0.617,0.432,0.349,0.293,0.183,0.161,0.122,0.08,0.069,0.047,0.032,0.028,0.068,0.095,0.135,0.584,0.597,0.439,0.315,0.259,0.147,0.147,0.087,0.048,0.032,0.022,0.01,0.008,0.021,0.023,0.009],"onsets":{"real":[0.5305,1.3165,1.9915,2.5605,3.1305,3.7725,4.3955,5.1045,8.1115,8.7435,9.3885],"ours":[0.7135,1.3365,2.0165,2.1265,2.2245,2.6115,3.1815,3.2695,3.8005,3.9975,4.4415,5.1355,7.4245,8.1535,8.7835,9.4205],"vf":[0.2075,0.9415,1.0525,2.5925,3.2225,4.1895,4.8825,8.1495,8.2235,8.7805,9.4125],"rewas":[0.0075,0.5335,1.3695,2.0005,2.1165,3.1995,3.8375,4.4615,5.1885,7.4315,8.1525,8.7845,9.4145],"mm":[0.5355,1.1565,2.3755,8.2645,8.9125,9.5445]},"ok":{"real":[true,true,true,true,true,true,true,true,true,true,true],"ours":[false,true,true,false,false,true,true,false,true,false,true,true,false,true,true,true],"vf":[false,false,false,true,false,false,false,true,false,true,true],"rewas":[false,true,false,true,false,false,false,false,false,false,true,true,true],"mm":[true,false,false,false,false,false]}},{"n":3,"cid":"2015-03-29-01-49-43_1","mats":["ceramic","plastic"],"gt":[0.2636,0.8749,1.4829,2.0851,2.605,3.176,3.7277,4.2522,4.7714,5.2845,5.7999,6.3146,6.8227,7.2954,7.8049,8.3041,8.7902,9.3108,9.7397],"scores":{"real":0.95,"ours":0.789,"vf":0.722,"rewas":0.865,"mm":0.0},"loud":[0.002,0.008,0.001,0.039,0.036,0.18,0.356,0.339,0.109,0.104,0.059,0.016,0.012,0.002,0.003,0.002,0.015,0.013,0.034,0.047,0.078,0.411,0.417,0.219,0.116,0.093,0.021,0.02,0.003,0.003,0.002,0.012,0.013,0.017,0.045,0.0,0.377,0.409,0.3,0.144,0.131,0.062,0.043,0.02,0.008,0.004,0.006,0.007,0.01,0.041,0.0,0.325,0.371,0.309,0.212,0.129,0.049,0.033,0.008,0.006,0.006,0.003,0.026,0.0,0.265,0.348,0.34,0.277,0.157,0.091,0.065,0.016,0.009,0.003,0.01,0.0,0.049,0.027,0.3,0.418,0.369,0.126,0.132,0.061,0.032,0.019,0.005,0.012,0.018,0.0,0.074,0.0,0.466,0.557,0.506,0.327,0.279,0.172,0.125,0.089,0.049,0.048,0.002,0.081,0.038,0.402,0.516,0.458,0.216,0.218,0.12,0.073,0.053,0.017,0.021,0.0,0.076,0.016,0.434,0.537,0.486,0.286,0.274,0.174,0.112,0.08,0.036,0.028,0.001,0.043,0.0,0.331,0.401,0.338,0.165,0.158,0.101,0.078,0.05,0.023,0.022,0.018,0.047,0.0,0.387,0.417,0.294,0.128,0.118,0.042,0.03,0.013,0.012,0.01,0.023,0.038,0.043,0.372,0.385,0.258,0.139,0.114,0.046,0.033,0.011,0.013,0.007,0.032,0.03,0.147,0.333,0.325,0.154,0.1,0.06,0.015,0.006,0.008,0.0,0.041,0.03,0.249,0.391,0.365,0.159,0.146,0.093,0.046,0.029,0.015,0.018,0.002,0.071,0.0,0.443,0.504,0.4,0.183,0.178,0.071,0.053,0.019,0.009,0.002,0.032,0.031,0.152,0.343,0.337,0.231,0.189,0.079,0.043,0.02,0.01,0.007,0.03,0.038,0.094,0.371,0.374,0.207,0.109,0.069,0.02,0.016,0.0,0.006,0.004,0.023,0.031,0.07,0.342,0.349,0.211,0.109,0.083,0.028,0.024,0.003,0.036,0.03,0.185,0.338,0.323,0.127,0.082,0.042,0.014,0.01],"onsets":{"real":[0.2615,0.8725,1.4805,2.0835,2.1455,2.6035,3.1745,3.7255,4.2505,4.7695,5.2825,5.7985,6.3125,6.8205,7.2935,7.7925,8.3025,8.3715,8.7875,9.3085,9.7375],"ours":[0.2535,0.8655,1.4825,2.0735,3.0845,3.7175,4.2405,4.3435,4.7975,5.3315,5.7785,5.8885,6.3275,6.4255,6.8225,7.3305,8.8155,9.3495,9.7725],"vf":[0.2845,0.8675,1.5235,2.0905,2.1955,2.7475,3.7275,4.3995,5.2815,5.7925,6.3035,6.3805,6.8125,7.2875,7.8255,9.3035,9.7635],"rewas":[0.2445,0.8625,1.4575,2.0715,2.8435,3.7405,4.2425,4.7975,5.3245,5.8315,6.3275,7.3075,7.8285,8.3415,8.8265,9.3085,9.7845,9.9355],"mm":[1.1445,2.1865,3.2375,3.9725,4.0275,5.3505,7.3965,8.9235,9.5655,9.9835]},"ok":{"real":[true,true,true,true,false,true,true,true,true,true,true,true,true,true,true,true,true,false,true,true,true],"ours":[true,true,true,true,false,true,true,false,true,true,true,false,true,false,true,true,true,true,true],"vf":[true,true,true,true,false,false,true,false,true,true,true,false,true,true,true,true,true],"rewas":[true,true,true,true,false,true,true,true,true,true,true,true,true,true,true,true,true,false],"mm":[false,false,false,false,false,false,false,false,false,false]}},{"n":4,"cid":"2015-09-29-14-45-11-865_0","mats":["leaf"],"gt":[1.2838,1.8173,2.4005,2.9285,3.5322,4.0896,4.681,5.2089,5.7742,6.3251,6.9695,7.5583,8.1161,8.6321,9.1484,9.6761],"scores":{"real":0.968,"ours":0.882,"vf":1.0,"rewas":0.667,"mm":0.053},"loud":[0.002,0.005,0.008,0.006,0.001,0.001,0.001,0.001,0.001,0.002,0.003,0.002,0.002,0.002,0.002,0.0,0.0,0.004,0.005,0.002,0.005,0.005,0.0,0.0,0.002,0.002,0.009,0.01,0.01,0.048,0.0,0.324,0.351,0.169,0.039,0.038,0.004,0.009,0.004,0.011,0.026,0.018,0.04,0.037,0.194,0.307,0.259,0.0,0.028,0.002,0.007,0.003,0.019,0.033,0.041,0.034,0.014,0.017,0.0,0.091,0.097,0.041,0.028,0.014,0.006,0.008,0.005,0.064,0.067,0.002,0.057,0.018,0.274,0.309,0.157,0.039,0.041,0.006,0.009,0.001,0.011,0.012,0.006,0.002,0.001,0.003,0.002,0.047,0.07,0.054,0.021,0.016,0.0,0.001,0.001,0.001,0.008,0.017,0.006,0.025,0.0,0.227,0.265,0.144,0.019,0.022,0.075,0.078,0.056,0.02,0.003,0.003,0.001,0.009,0.017,0.0,0.155,0.172,0.083,0.02,0.028,0.019,0.004,0.004,0.002,0.003,0.0,0.017,0.007,0.141,0.201,0.148,0.014,0.02,0.01,0.047,0.045,0.002,0.01,0.009,0.0,0.015,0.012,0.097,0.193,0.172,0.006,0.013,0.003,0.004,0.004,0.001,0.005,0.007,0.001,0.019,0.0,0.191,0.222,0.108,0.053,0.057,0.023,0.043,0.059,0.043,0.016,0.012,0.001,0.004,0.006,0.012,0.0,0.118,0.142,0.084,0.028,0.014,0.041,0.038,0.036,0.044,0.012,0.016,0.014,0.041,0.061,0.036,0.399,0.401,0.063,0.073,0.053,0.016,0.016,0.001,0.003,0.009,0.009,0.011,0.018,0.0,0.186,0.196,0.076,0.028,0.027,0.002,0.006,0.0,0.018,0.016,0.075,0.08,0.172,0.471,0.458,0.0,0.078,0.037,0.028,0.03,0.02,0.031,0.013,0.081,0.088,0.134,0.36,0.343,0.0,0.041,0.013,0.008,0.009,0.0,0.006,0.007,0.011,0.018,0.017,0.228,0.239,0.157,0.05,0.005,0.001,0.001,0.001,0.003],"onsets":{"real":[1.2825,1.8155,2.3995,2.9295,4.0885,4.6725,5.2125,5.7725,6.3185,6.9675,7.5585,8.1145,8.6305,9.1475,9.6385],"ours":[1.2895,1.8425,2.9535,3.5165,4.0985,4.6825,5.2155,5.7985,6.2765,6.3615,6.9675,7.0935,7.5575,8.1465,8.1975,8.6485,9.1595,9.6795],"vf":[1.3055,1.8415,2.3975,2.9535,3.5135,4.0865,4.6865,5.2135,5.7295,6.3145,6.9385,7.5685,8.0975,8.6435,9.1535,9.6795],"rewas":[1.2895,1.8085,2.3625,2.9115,3.5175,3.5835,4.0895,4.1825,4.6375,4.8115,5.1635,5.7185,6.3015,6.3935,6.8945,7.0785,7.5075,8.0135,8.0745,8.1455,8.6285,9.1475,9.6685],"mm":[1.4185,1.5005,2.0435,2.5995,3.1405,3.7495,4.2405,4.7965,4.8625,5.3915,5.6575,5.8815,6.1425,6.4655,6.8305,7.0095,7.7835,8.2805,8.3355,8.8875,9.4035,9.8755]},"ok":{"real":[true,true,true,true,true,true,true,true,true,true,true,true,true,true,true],"ours":[true,true,true,true,true,true,true,true,false,true,true,false,true,true,false,true,true,true],"vf":[true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true],"rewas":[true,true,true,true,true,false,true,false,true,false,true,false,true,false,false,false,false,false,false,true,true,true,true],"mm":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false,false,false,false,false,false]}}],"nPool":235};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SYS = [
+  {k:'real', name:'Real recording', c:'--gt'},
+  {k:'ours', name:'EnvFormer (ours)', c:'--ours'},
+  {k:'vf', name:'Video-Foley', c:'--vf'},
+  {k:'rewas', name:'ReWaS-style', c:'--rewas'},
+  {k:'mm', name:'MMAudio', c:'--mm'}];
+
+/* ---------------- hero scope: one real test clip, hits per system, sweeping playhead */
+(function(){
+  const cv = document.getElementById('scope'), ctx = cv.getContext('2d');
+  const clip = DATA.clips[2] || DATA.clips[0];
+  const W = cv.width, H = cv.height, L = 190, R = 20, T = 30, lanes = [
+    ['hit labels', clip.gt, null, '--hit'], ['EnvFormer', clip.onsets.ours, clip.ok.ours, '--ours'], ['Video-Foley', clip.onsets.vf, clip.ok.vf, '--vf']];
+  const x = t => L + (W - L - R) * t / 10;
+  const peak = Math.max(...clip.loud, .01);
+  function env(t){ // the clip's real measured loudness (µ-law RMS, 40 ms resolution), scaled to the band
+    const i = Math.min(clip.loud.length - 1, Math.max(0, Math.floor(t / 10 * clip.loud.length))); return clip.loud[i] / peak;
+  }
+  function draw(now){
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = '22px "IBM Plex Mono", monospace'; ctx.textBaseline = 'middle';
+    // ruler
+    ctx.strokeStyle = css('--line'); ctx.fillStyle = css('--muted'); ctx.lineWidth = 2;
+    for (let s = 0; s <= 10; s++){ const X = x(s); ctx.beginPath(); ctx.moveTo(X, T); ctx.lineTo(X, H - 40); ctx.stroke(); ctx.textAlign = 'center'; ctx.fillText(s + 's', X, H - 18); }
+    // envelope band
+    const top = T + 6, eh = 150;
+    ctx.beginPath(); ctx.moveTo(L, top + eh);
+    for (let i = 0; i <= 900; i++){ const t = i / 90; ctx.lineTo(x(t), top + eh - eh * Math.min(1, env(t))); }
+    ctx.lineTo(x(10), top + eh); ctx.closePath();
+    ctx.fillStyle = css('--surface2'); ctx.fill(); ctx.strokeStyle = css('--fg2'); ctx.globalAlpha = .55; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.textAlign = 'right'; ctx.fillStyle = css('--muted'); ctx.fillText('real loudness', L - 14, top + eh / 2);
+    // lanes
+    lanes.forEach(([lab, ts, ok, col], i) => {
+      const y = top + eh + 26 + i * 64;
+      ctx.fillStyle = css('--bg2'); ctx.fillRect(L, y, W - L - R, 44);
+      ctx.fillStyle = css('--fg2'); ctx.textAlign = 'right'; ctx.fillText(lab, L - 14, y + 22);
+      ts.forEach((t, j) => { if (t < 0 || t > 10) return; const good = !ok || ok[j];
+        ctx.fillStyle = css(col); ctx.globalAlpha = good ? 1 : .35;
+        const h = good ? 36 : 16; ctx.fillRect(x(t) - 3, y + (44 - h) / 2, 6, h); ctx.globalAlpha = 1; });
+    });
+    // playhead
+    if (now !== null){ const X = x(now); ctx.strokeStyle = css('--hit'); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X, T); ctx.lineTo(X, H - 40); ctx.stroke();
+      document.getElementById('scopeTime').textContent = 't = ' + now.toFixed(2) + ' s'; }
+  }
+  draw(reduce ? null : 0);
+  if (!reduce){ let t0 = performance.now();
+    (function loop(ts){ const t = ((ts - t0) / 1000 * 1.0) % 10; draw(t); requestAnimationFrame(loop); })(t0); }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => draw(null));
+})();
+
+/* ---------------- renderer playground (the model's renderer formula, µ-law display) */
+(function(){
+  const cv = document.getElementById('rcv'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const mu = v => Math.log(1 + 63 * Math.max(v, 0)) / Math.log(64);
+  const ev = [{t:.18, a:.09, tau:.030}, {t:.48, a:.06, tau:.041}, {t:.77, a:.05, tau:.022}];
+  const $ = id => document.getElementById(id);
+  function e1(t, e){ const u = t - e.t; return e.a / (1 + Math.exp(-u / .004)) * Math.exp(-Math.max(u, 0) / e.tau); }
+  function draw(){
+    const L = 70, R = 20, T = 20, B = 60, x = t => L + (W - L - R) * t, y = v => H - B - (H - B - T) * v / .6;
+    ctx.clearRect(0, 0, W, H); ctx.font = '22px "IBM Plex Mono", monospace';
+    ctx.strokeStyle = css('--line'); ctx.lineWidth = 1.5;
+    for (let f = 0; f <= 1.0001; f += 1 / 29.97){ ctx.beginPath(); ctx.moveTo(x(f), T); ctx.lineTo(x(f), H - B); ctx.stroke(); }
+    ctx.fillStyle = css('--muted'); ctx.textAlign = 'center';
+    for (let s = 0; s <= 10; s += 2) ctx.fillText((s / 10).toFixed(1) + 's', x(s / 10), H - 24);
+    ctx.textAlign = 'right'; [0, .3, .6].forEach(v => ctx.fillText(v.toFixed(1), L - 12, y(v) + 6));
+    ev.forEach((e, i) => { ctx.beginPath(); for (let k = 0; k <= 600; k++){ const t = k / 600; ctx.lineTo(x(t), y(mu(e1(t, e)))); }
+      ctx.setLineDash([10, 8]); ctx.strokeStyle = i === 1 ? css('--hit') : css('--muted'); ctx.lineWidth = 2.5; ctx.stroke(); ctx.setLineDash([]); });
+    ctx.beginPath();
+    for (let k = 0; k <= 800; k++){ const t = k / 800; let s = 0; ev.forEach(e => s += e1(t, e) ** 2); ctx.lineTo(x(t), y(mu(Math.sqrt(s)))); }
+    ctx.strokeStyle = css('--ours'); ctx.lineWidth = 5; ctx.stroke();
+    ev.forEach((e, i) => { ctx.fillStyle = i === 1 ? css('--hit') : css('--fg2'); ctx.beginPath(); ctx.arc(x(e.t), H - B, 7, 0, 7); ctx.fill(); });
+  }
+  function sync(){
+    const m = ev[1]; m.tau = +$('tau').value / 1000; m.t = .48 + +$('shift').value / 1000; m.a = +$('peak').value / 1000;
+    $('tauv').textContent = Math.round(m.tau * 1000) + ' ms'; $('shiftv').textContent = (+$('shift').value >= 0 ? '+' : '') + $('shift').value + ' ms';
+    $('peakv').textContent = m.a.toFixed(3); draw();
+  }
+  ['tau', 'shift', 'peak'].forEach(id => $(id).addEventListener('input', () => { if (id === 'tau') document.querySelectorAll('#mat button').forEach(b => b.classList.remove('on')); sync(); }));
+  document.querySelectorAll('#mat button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#mat button').forEach(x => x.classList.toggle('on', x === b)); $('tau').value = b.dataset.tau; sync(); }));
+  sync();
+})();
+
+/* ---------------- architecture explorer */
+(function(){
+  const N = {
+    sync:{col:0, name:'Synchformer', sub:'124 × 768', cls:'frozen', tag:'Frozen feature extractor', what:'A video transformer trained to judge whether sound and picture are in sync. It knows which motions make a sound and roughly when.',
+      kv:[['layers','Conv3d patch 2×16×16 → 12 divided space-time blocks (768-d, 12 heads, MLP 3072) → spatial pooling'],['input','16 frames at 25 fps, 224 × 224'],['output','8 tokens per 0.64 s window → 124 × 768 per clip, one every 80 ms'],['weights','122.4 M, frozen']], why:'The only stream trained on audio-visual timing.'},
+    dino:{col:0, name:'DINOv2-S/14', sub:'300 × 400', cls:'frozen', tag:'Frozen feature extractor', what:'A self-supervised image transformer. It describes what is in each frame: the material being struck and where the picture changed.',
+      kv:[['layers','Conv2d patch 14×14 → 448 patches + CLS → 12 ViT blocks (384-d, 6 heads, MLP 1536, LayerScale)'],['input','every real frame, 224 × 392'],['output','CLS 384 + patch change pooled 4×4 (16) = 400 per frame'],['weights','21.7 M, frozen']], why:'Material decides loudness and decay: metal rings, grass does not.'},
+    fd:{col:0, name:'Frame difference', sub:'300 × 64', cls:'frozen', tag:'Formula, no weights', what:'The absolute difference between neighbouring grey frames, averaged on an 8 × 8 grid.',
+      kv:[['layers','none'],['output','64 numbers per frame, timed halfway between the two frames'],['weights','0']], why:'Reacts in the exact frame where the stick stops or bounces.'},
+    align:{col:1, name:'Adapters + time alignment', sub:'→ 300 × 384', cls:'ours', tag:'Trainable', what:'Each stream is normalised and projected to 384 numbers, given a learned stream tag, and resampled to the true time of every video frame. Streams are summed; a whole stream is dropped 10% of the time in training.',
+      kv:[['layers','LayerNorm + Linear (768/400/64 → 384) per stream'],['output','one 384-vector per real frame'],['weights','0.48 M']], why:'True frame times avoid the 8.5 ms average error of 30 fps extraction.'},
+    conv:{col:1, name:'2 × Conv block', sub:'kernel 5', cls:'ours', tag:'Trainable', what:'Residual Conv1d → LayerNorm → GELU, twice. Each frame sees ±4 frames (±133 ms).',
+      kv:[['layers','Conv1d 384 → 384, kernel 5, residual'],['weights','1.48 M']], why:'Sharp, local motion patterns around an impact.'},
+    tr:{col:1, name:'6 × Transformer', sub:'6 heads · RoPE', cls:'ours', tag:'Trainable', what:'Pre-norm self-attention over all 300 frames plus an MLP, six times. Rotary positions make attention depend on the distance between frames.',
+      kv:[['layers','attention (6 × 64) + MLP 384 → 1536 → 384, residual'],['output','H: 300 × 384, one vector per frame'],['weights','10.65 M (1.77 M each)']], why:'Context over the whole clip: rhythm, repeated strikes, the scene.'},
+    ev:{col:2, name:'Event head', sub:'6 numbers / frame', cls:'ours', tag:'Trainable · our contribution', what:'For every frame: is there a hit, where inside the frame, its peak, its decay, plus a vote on the exact time and how sure that vote is.',
+      kv:[['layers','Linear 384 → 384 → GELU → Linear 384 → 6'],['outputs','p, offset δ, peak A, log τ, vote confidence c, uncertainty b'],['loss','focal loss + L1 on δ, A, log τ (hit frames)']], why:'Explicit events give the timing gain and make editing possible.'},
+    votes:{col:2, name:'Frame votes', sub:'±3 frames', cls:'ours', tag:'No weights · our contribution', what:'Every frame near a hit votes for its exact time; two mean-shift steps merge the votes, weighted by confidence over uncertainty.',
+      kv:[['merge','2 mean-shift steps, bandwidth 0.35 frame'],['loss','β-NLL on the signed distance (β = 1)'],['gain','+0.015 F1 at 10 ms over 3 seeds']], why:'One frame sees a hit from one side; its neighbours see the rest.'},
+    rend:{col:2, name:'Differentiable renderer', sub:'→ 1250 steps', cls:'ours', tag:'No weights · our contribution', what:'Each event becomes a 4 ms rise and an exponential decay; energies of overlapping events add; the target\'s own smoothing filter is applied.',
+      kv:[['formula','e(t) = A·σ((t − tᵢ)/4 ms)·exp(−(t − tᵢ)₊/τ)'],['combine','E(t) = √Σ pᵢ eᵢ(t)²'],['loss','L1 to the real µ-law curve']], why:'Lets the real loudness curve train times, peaks and decays end to end.'},
+    dense:{col:2, name:'Dense head', sub:'64 classes × 1250', cls:'ours', tag:'Trainable', what:'The trunk is read at every 8 ms step, the rendered curve is added as a hint, and two convolutions classify loudness into Video-Foley\'s 64 levels.',
+      kv:[['layers','Linear 384 → 256, interpolate, + [Ê, ΔÊ], 2 × Conv1d k5, 1×1 → 64 (+32 brightness)'],['loss','Video-Foley\'s cross-entropy with Gaussian label smoothing'],['weights','0.78 M']], why:'Keeps Video-Foley\'s exact output format, so its generator works unchanged.'},
+    list:{col:3, name:'Event list', sub:'time · peak · decay', cls:'out', tag:'Output', what:'Readable, editable events. Remove, move or lengthen a hit and re-render the curve.', kv:[['example','1.697 s · peak 0.15 · decay 40 ms'],['decay vs audio','Spearman 0.66']], why:'Gives a sound designer a handle on every hit.'},
+    curve:{col:3, name:'Loudness curve', sub:'1250 × 64 classes', cls:'out', tag:'Output', what:'One loudness class every 8 ms for 10 s.', kv:[['accuracy','45.4% within ±3 dB (active steps)'],['timing','F1@25 ms 0.647']], why:'Drives the audio generator.'},
+    gen:{col:3, name:'RMS2Sound', sub:'Video-Foley, fixed', cls:'frozen', tag:'Stage 2, unchanged', what:'Video-Foley\'s released ControlNet on AudioLDM, used exactly as released (200 DDIM steps, guidance 3.5).', kv:[['why fixed','any change in the audio then comes from the curve alone']], why:'A fair test of Stage 1.'}
+  };
+  const heads = ['Inputs (frozen)', 'Trunk', 'Heads', 'Outputs'];
+  const cols = document.getElementById('cols'), det = document.getElementById('detail');
+  heads.forEach((h, c) => { const d = document.createElement('div'); d.className = 'col'; d.innerHTML = '<h4>' + h + '</h4>';
+    Object.entries(N).filter(([, n]) => n.col === c).forEach(([id, n]) => { const b = document.createElement('button');
+      b.className = 'node ' + n.cls; b.dataset.id = id; b.innerHTML = '<b>' + n.name + '</b><span>' + n.sub + '</span>';
+      b.addEventListener('click', () => show(id)); d.appendChild(b); }); cols.appendChild(d); });
+  function show(id){ const n = N[id];
+    document.querySelectorAll('.node').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+    det.innerHTML = '<div class="tag">' + n.tag + '</div><h3 style="font-size:24px">' + n.name + '</h3><p>' + n.what + '</p><dl class="kv">' +
+      n.kv.map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl><p style="color:var(--fg)"><b>Why:</b> ' + n.why + '</p>'; }
+  show('ev');
+  document.querySelectorAll('.codewrap .tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.codewrap .tabs button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.codewrap pre').forEach(p => p.hidden = p.id !== b.dataset.code); }));
+})();
+
+/* ---------------- listening demo */
+(function(){
+  const vid = document.getElementById('vid'), tracksEl = document.getElementById('tracks'), tl = document.getElementById('tl');
+  let clip = null, audios = [], cur = 1, ph = null;
+  const L = 150, W = 1000, rh = 34;
+  function svg(c){
+    const rows = [['Human labels', c.gt, null, '--hit']].concat(SYS.filter(s => s.k !== 'real').map(s => [s.name, c.onsets[s.k], c.ok[s.k], s.c]));
+    const H = rh * rows.length + 28; let s = '<svg viewBox="0 0 ' + (L + W + 10) + ' ' + H + '" role="img" aria-label="hit timeline">';
+    for (let k = 0; k <= 10; k++){ const X = L + k * W / 10; s += '<line class="grid" x1="' + X + '" y1="0" x2="' + X + '" y2="' + (H - 24) + '"/><text class="ax" x="' + X + '" y="' + (H - 6) + '" text-anchor="middle">' + k + 's</text>'; }
+    rows.forEach(([lab, ts, ok, col], i) => { const y0 = i * rh + 4;
+      s += '<text class="rl" x="' + (L - 12) + '" y="' + (y0 + rh / 2 - 1) + '" text-anchor="end" dominant-baseline="middle">' + lab + '</text>';
+      s += '<rect class="lane" x="' + L + '" y="' + y0 + '" width="' + W + '" height="' + (rh - 8) + '" rx="4"/>';
+      ts.forEach((t, j) => { if (t < 0 || t > 10) return; const X = L + t * W / 10, good = !ok || ok[j];
+        s += good ? '<rect x="' + (X - 1.6) + '" y="' + (y0 + 3) + '" width="3.2" height="' + (rh - 14) + '" rx="1" style="fill:var(' + col + ')"/>'
+                  : '<rect x="' + (X - 1) + '" y="' + (y0 + 10) + '" width="2" height="' + (rh - 28) + '" style="fill:var(' + col + ');opacity:.4"/>'; }); });
+    return s + '<line class="ph" x1="' + L + '" y1="0" x2="' + L + '" y2="' + (H - 24) + '"/></svg>';
+  }
+  function pick(i){ cur = i; [...tracksEl.children].forEach((b, j) => b.classList.toggle('on', j === i));
+    audios.forEach((a, j) => { if (j !== i) a.pause(); }); const a = audios[i];
+    if (Math.abs(a.currentTime - vid.currentTime) > .05) a.currentTime = vid.currentTime; if (!vid.paused) a.play().catch(() => {}); }
+  function load(n){
+    vid.pause(); audios.forEach(a => { a.pause(); a.src = ''; });
+    clip = DATA.clips[n]; [...document.querySelectorAll('#chips button')].forEach((b, j) => b.classList.toggle('on', j === n));
+    vid.src = 'media/c' + n + '_video.mp4'; vid.load();
+    audios = SYS.map(s => { const a = new Audio(); a.preload = 'auto'; a.src = 'media/c' + n + '_' + s.k + '.mp4'; return a; });
+    tracksEl.innerHTML = SYS.map((s, i) => '<button class="track" style="--c2:var(' + s.c + ')"><span class="key">' + (i + 1) + '</span><span class="nm"><i style="background:var(' + s.c + ')"></i>' + s.name + '</span><span class="sc">' + (s.k === 'real' ? 'reference' : 'F1 ' + clip.scores[s.k].toFixed(2)) + '</span></button>').join('');
+    [...tracksEl.children].forEach((b, i) => b.addEventListener('click', () => pick(i)));
+    tl.innerHTML = svg(clip); ph = tl.querySelector('.ph'); pick(1); document.getElementById('playBtn').textContent = 'Play';
+  }
+  document.getElementById('chips').innerHTML = DATA.clips.map((c, i) => '<button><b>Clip ' + (i + 1) + '</b><span>' + (c.mats.join(', ') || 'mixed') + ' · ' + c.gt.length + ' hits</span></button>').join('');
+  [...document.querySelectorAll('#chips button')].forEach((b, i) => b.addEventListener('click', () => load(i)));
+  const playBtn = document.getElementById('playBtn');
+  playBtn.addEventListener('click', () => { if (vid.paused){ if (vid.ended) vid.currentTime = 0; vid.play(); } else vid.pause(); });
+  document.getElementById('restartBtn').addEventListener('click', () => { vid.currentTime = 0; vid.play(); });
+  vid.addEventListener('play', () => { const a = audios[cur]; a.currentTime = vid.currentTime; a.play().catch(() => {}); playBtn.textContent = 'Pause'; });
+  vid.addEventListener('pause', () => { audios.forEach(a => a.pause()); playBtn.textContent = 'Play'; });
+  vid.addEventListener('seeked', () => { audios[cur].currentTime = vid.currentTime; });
+  vid.addEventListener('timeupdate', () => { const a = audios[cur]; if (!vid.paused && Math.abs(a.currentTime - vid.currentTime) > .08) a.currentTime = vid.currentTime;
+    const X = L + Math.min(vid.currentTime, 10) * W / 10; if (ph){ ph.setAttribute('x1', X); ph.setAttribute('x2', X); } });
+  document.addEventListener('keydown', e => { const r = document.getElementById('demo').getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    if (e.target.closest('input,textarea')) return; const k = +e.key; if (k >= 1 && k <= 5){ pick(k - 1); e.preventDefault(); }
+    if (e.code === 'Space'){ playBtn.click(); e.preventDefault(); } });
+  load(2);
+  document.getElementById('pickNote').textContent = 'The five clips are not hand-picked: among the ' + DATA.nPool + ' generated test clips with at least six labelled hits, they sit at the 20th, 40th, 50th, 60th and 80th percentile of our timing score, so some favour other systems.';
+})();
+
+/* ---------------- bars */
+function bars(id, rows, max, fmt){
+  document.getElementById(id).innerHTML = rows.map(([n, v, c, us]) => '<div class="brow' + (us ? ' us' : '') + '"><span class="nm"><i style="background:var(' + c + ')"></i>' + n + '</span><div class="track2"><div class="fill" style="width:' + (100 * v / max).toFixed(1) + '%;background:var(' + c + ')"></div></div><span class="v">' + fmt(v) + '</span></div>').join('');
+}
+bars('audioBars', [['Real-curve upper limit', .799, '--gt'], ['EnvFormer (ours)', .705, '--ours', 1], ['ReWaS-style', .644, '--rewas'], ['Video-Foley', .517, '--vf'], ['MMAudio', .269, '--mm']], 1, v => v.toFixed(3));
+bars('fadBars', [['EnvFormer (ours)', 68.9, '--ours', 1], ['ReWaS-style', 68.6, '--rewas'], ['Video-Foley', 69.7, '--vf'], ['MMAudio', 48.9, '--mm']], 90, v => v.toFixed(1));
+bars('f1Bars', [['Video-Foley (released)', .388, '--vf'], ['Video2RMS, our features', .511, '--gt'], ['ReWaS-style', .532, '--rewas'], ['EnvFormer, dense only', .576, '--muted'], ['EnvFormer (final)', .647, '--ours', 1]], .8, v => v.toFixed(3));
+bars('accBars', [['Video-Foley (released)', 36.8, '--vf'], ['Video2RMS, our features', 41.9, '--gt'], ['ReWaS-style', 44.2, '--rewas'], ['EnvFormer, dense only', 45.1, '--muted'], ['EnvFormer (final)', 45.4, '--ours', 1]], 60, v => v.toFixed(1) + '%');
+
+/* ---------------- figure tabs */
+(function(){
+  const F = [['img/fig_tolerance_thesis.png', 'Onset F1 against human hit labels as the matching tolerance grows. EnvFormer\'s events lead at every tolerance; the gap is largest between 10 and 30 ms.'],
+    ['img/fig_decay.png', 'Decay per material, predicted from video (blue) against measured in the audio (grey). Metal rings longest, rock and grass are dead, learned from video alone (Spearman 0.66).'],
+    ['img/fig_example.png', 'A test clip chosen at the median of our per-clip score, not a best case. EnvFormer\'s events sit on the labelled hits.'],
+    ['img/final.png', 'The final model running live on a laptop CPU. It reproduces its Kaggle predictions exactly: all 12 events within 0.02 ms.'],
+    ['img/fig_kshot.png', 'Calibrating with a few labelled hits of the same recording removes per-recording offsets: three hits raise F1 at 10 ms from 0.358 to 0.397.']];
+  const img = document.getElementById('figImg'), cap = document.getElementById('figCap');
+  function set(i){ img.src = F[i][0]; cap.textContent = F[i][1]; document.querySelectorAll('#figTabs button').forEach((b, j) => b.classList.toggle('on', j === i)); }
+  document.querySelectorAll('#figTabs button').forEach((b, i) => b.addEventListener('click', () => set(i))); set(0);
+})();
+
+/* ---------------- nav highlight */
+(function(){
+  const links = [...document.querySelectorAll('.nav a')], secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  addEventListener('scroll', () => { let k = -1; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < 120) k = i; });
+    links.forEach((a, i) => a.classList.toggle('on', i === k)); }, {passive: true});
+})();
+</script>
+
+</body>
+</html>
