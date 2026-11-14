@@ -19,7 +19,7 @@
 
 ## Timing against human hit labels
 
-| group | source | F1@10 | F1@25 | F1@50 | median ms | AP | same frame | inside-frame MAE ms (model / centre) | per-rec bias std ms | recording-calibrated F1@10 / @25 |
+| group | source | F1@10 | F1@25 | F1@50 | median ms | AP | same frame | inside-frame MAE ms (model / centre) | per-rec bias std ms | recording-calibrated F1@10 / F1@25 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | v1_envformer_novote | event | 0.297 ± 0.005 | 0.600 ± 0.004 | 0.771 ± 0.004 | 14.952 ± 0.188 | 0.750 ± 0.007 | – | – / – | 16.680 ± 0.093 | 0.327 ± 0.008 / 0.649 ± 0.004 |
 | v1_envformer_novote | curve | 0.267 ± 0.002 | 0.545 ± 0.001 | 0.712 ± 0.004 | 15.549 ± 0.175 | – | – | – / – | 16.186 ± 0.447 | 0.299 ± 0.006 / 0.590 ± 0.003 |
@@ -42,7 +42,7 @@
 
 ## Timing after calibrating with K labelled hits of the same recording (other clips only)
 
-| group | source | raw F1@10 / @25 | K=1 | K=3 | K=10 | all other clips |
+| group | source | raw F1@10 / F1@25 | K=1 | K=3 | K=10 | all other clips |
 |---|---|---|---|---|---|---|
 | v1_envformer_novote | event | 0.297 ± 0.005 / 0.600 ± 0.004 | 0.248 ± 0.001 / 0.536 ± 0.000 | 0.285 ± 0.004 / 0.599 ± 0.003 | 0.317 ± 0.007 / 0.637 ± 0.008 | 0.327 ± 0.008 / 0.649 ± 0.004 |
 | v1_envformer_novote | curve | 0.267 ± 0.002 / 0.545 ± 0.001 | 0.218 ± 0.004 / 0.479 ± 0.002 | 0.255 ± 0.003 / 0.537 ± 0.001 | 0.285 ± 0.007 / 0.579 ± 0.007 | 0.299 ± 0.006 / 0.590 ± 0.003 |

@@ -150,7 +150,7 @@ by the official metric picks the degenerate model. Job 2c reruns it with selecti
   as part of the metric finding: its ranking depends on the selection rule, ours does not.
   To do (Job 6): ReWaS curves through the generator, so the trade-off is also measured on audio.
 
-**K-shot calibration (main model, events).** Raw F1@10 / @25 0.343 / 0.634; K=1 0.331 / 0.618 (one hit is
+**K-shot calibration (main model, events).** Raw F1@10 / F1@25 0.343 / 0.634; K=1 0.331 / 0.618 (one hit is
 too noisy), K=3 0.387 / 0.671, K=10 0.434 / 0.699, all other clips 0.454 / 0.709. Claim: three labelled
 hits of a scene give +4.4 pt F1@10.
 
