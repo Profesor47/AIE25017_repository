@@ -72,6 +72,7 @@ def main():
               "fig_loophole", "fig_edit"]:
         shutil.copy2(os.path.join(ROOT, "paper/figs", f + ".png"), os.path.join(OUT, "img", f + ".png"))
     shutil.copy2(os.path.join(ROOT, "notebooks/guide_demo/img/final.png"), os.path.join(OUT, "img", "final.png"))
+    shutil.copy2(os.path.join(ROOT, "assets/banner.png"), os.path.join(OUT, "img", "og.png"))   # link preview
     # demo data
     cj = json.load(open(os.path.join(CMP, "clips.json")))
     pz = np.load(os.path.join(ROOT, "results/job2b/results_small/runs/v2_envformer_full_s0/preds_test.npz"))
