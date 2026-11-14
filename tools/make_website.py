@@ -60,7 +60,7 @@ def snippet(path, start_marker, end_marker):
 def main():
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
-    for d in ("media", "img", "paper"):
+    for d in ("media", "img"):
         os.makedirs(os.path.join(OUT, d))
     # media: comparison clips and edit videos
     for f in os.listdir(os.path.join(CMP, "media")):          # .m4a soundtracks are MP4 audio: ship them as .mp4 (served type)
@@ -72,13 +72,6 @@ def main():
               "fig_loophole", "fig_edit"]:
         shutil.copy2(os.path.join(ROOT, "paper/figs", f + ".png"), os.path.join(OUT, "img", f + ".png"))
     shutil.copy2(os.path.join(ROOT, "notebooks/guide_demo/img/final.png"), os.path.join(OUT, "img", "final.png"))
-    # paper pages as images (the viewer cannot open PDFs inside the page)
-    pdf = os.path.join(ROOT, "paper_revised", "main.pdf")
-    doc = fitz.open(pdf if os.path.exists(pdf) else os.path.join(ROOT, "paper", "main.pdf"))
-    for i, page in enumerate(doc):
-        page.get_pixmap(matrix=fitz.Matrix(2.0, 2.0)).pil_save(os.path.join(OUT, "paper", f"p{i + 1}.jpg"), quality=82)
-    n_pages = len(doc)
-
     # demo data
     cj = json.load(open(os.path.join(CMP, "clips.json")))
     pz = np.load(os.path.join(ROOT, "results/job2b/results_small/runs/v2_envformer_full_s0/preds_test.npz"))
@@ -91,7 +84,7 @@ def main():
         clips.append({"n": c["n"], "cid": c["cid"], "mats": c["mats"], "gt": c["gt"], "scores": c["scores"],
                       "loud": [round(float(v), 3) for v in loud],
                       "onsets": c["onsets"], "ok": {k: matched(v, c["gt"]) for k, v in c["onsets"].items()}})
-    data = {"clips": clips, "nPool": cj["n_pool"], "paperPages": n_pages}
+    data = {"clips": clips, "nPool": cj["n_pool"]}
 
     # code snippets (highlighted at build time; colours come from the page's tokens)
     fmt = HtmlFormatter(nowrap=True)

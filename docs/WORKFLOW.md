@@ -13,7 +13,7 @@ This guide covers the whole project, from cutting the clips to building the figu
 | `results/` | Kaggle outputs and analyses | the jobs below; the final reports are copied into `reports/` |
 | `dist/` | code and data bundles for Kaggle | `tools/make_kaggle_bundle.py`, `tools/make_gh_slim.py` |
 | `notebooks/`, `website/` | demo page, demo notebook, comparison demo, project website | the build tools below |
-| `paper/`, `thesis/` | paper and thesis sources | not published while the paper is under review |
+| `paper/` | figures written by `tools/make_paper_figs.py` | created by the tool |
 
 ## Running on Kaggle
 
@@ -71,11 +71,9 @@ Local data:
 - `Dataset/dataset-20gb/vis-data-256/`: Greatest Hits at low resolution, 977 recordings.
 - `Dataset/vis-data.zip`: full resolution, 50 GB. Not needed for Stage 1.
 
-## Paper and thesis
+## Figures
 
-These sources stay private while the paper is under review. With the folders in place:
-- `python tools/make_paper_figs.py` writes every figure into `paper/figs/` from the saved results.
-- `python tools/build_docs.py` builds both PDFs and reports page counts, overfull lines and undefined references.
+`python tools/make_paper_figs.py` regenerates every figure from the saved results (written to `paper/figs/`).
 
 ## Pretrained model and live demo
 
@@ -84,7 +82,7 @@ These sources stay private while the paper is under review. With the folders in 
 1. `models/envformer_final/best.pt`, from the repository's v1.0 release. This is the Job 2b output `runs/v2_envformer_full_s0/best.pt`. Its config is `configs/envformer_final.yaml`, and it is also stored inside the checkpoint.
 2. `.cache/mmaudio/ext_weights/synchformer_state_dict.pth`, from https://github.com/hkchengrex/MMAudio/releases/download/v0.1/synchformer_state_dict.pth (MD5 `5b2f5594b0730f70e41e549b7c94390c`).
 
-## Guide demo (page + notebook)
+## Demo page and notebook
 
 **The page** is built by `python tools/make_guide_page.py` (about 1–2 minutes) and written to `notebooks/guide_demo/index.html`. Open it in Chrome or Edge. It shows:
 - the architecture with the full `envformer.py`, `losses.py` and config source;

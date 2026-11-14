@@ -255,7 +255,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   <nav class="nav" aria-label="Sections">
     <a href="#problem">Problem</a><a href="#idea">Idea</a><a href="#architecture">Architecture</a>
     <a href="#demo">Listen</a><a href="#editing">Editing</a><a href="#results">Results</a>
-    <a href="#findings">Findings</a><a href="#journey">Journey</a><a href="#paper">Paper</a>
+    <a href="#findings">Findings</a><a href="#journey">Journey</a><a href="#code">Code</a>
   </nav>
 </div></header>
 
@@ -271,7 +271,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <div class="cta">
         <a class="btn primary" href="#demo">Hear the comparison</a>
         <a class="btn" href="#architecture">See how it works</a>
-        <a class="btn" href="#paper">Read the paper</a>
+        <a class="btn" href="https://github.com/Profesor47/EnvFormer">Get the code</a>
       </div>
     </div>
     <div class="scope" aria-label="Hits in one test clip">
@@ -464,19 +464,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </div>
 </div></section>
 
-<!-- ============================================================ PAPER -->
-<section id="paper"><div class="wrap">
-  <div class="head"><div class="eyebrow">Paper</div><h2>Read the paper.</h2>
-    <p class="lede">Six pages in IEEE conference format, prepared for ICME 2027. Listening-test numbers are still being collected and appear as pending.</p></div>
-  <div class="reader">
-    <div class="thumbs" id="thumbs"></div>
-    <div class="pageview"><img id="pageImg" alt="Paper page"><div class="pager">
-      <button class="btn" id="prevPage">Previous</button><span class="mono" id="pageNo"></span><button class="btn" id="nextPage">Next</button></div></div>
-  </div>
+<!-- ============================================================ CODE -->
+<section id="code"><div class="wrap">
+  <div class="head"><div class="eyebrow">Open source</div><h2>Code, model and data.</h2>
+    <p class="lede">Everything needed to check or extend the results is public under the MIT licence.</p></div>
   <div class="docs">
-    <div class="card"><div class="k">Paper</div><h3>ICME 2027 draft</h3><p>6 pages, 6 figures, 3 tables, 34 references.</p></div>
-    <div class="card"><div class="k">Thesis</div><h3>M.Tech Dissertation Phase I</h3><p>57 pages: survey, method, every experiment and the Phase II plan.</p></div>
-    <div class="card"><div class="k">Handbook</div><h3>Project handbook</h3><p>36 pages written for a beginner: every layer, every figure, every decision.</p></div>
+    <a class="card" href="https://github.com/Profesor47/EnvFormer" style="text-decoration:none;color:inherit"><div class="k">Code</div><h3>GitHub repository</h3><p>Model, feature extractors, training, Kaggle notebooks, tests and every analysis report.</p></a>
+    <a class="card" href="https://github.com/Profesor47/EnvFormer/releases/tag/v1.0" style="text-decoration:none;color:inherit"><div class="k">Model</div><h3>Trained EnvFormer (v1.0)</h3><p>13.5 M parameters with its configuration and checksums; loads on a CPU.</p></a>
+    <div class="card"><div class="k">Paper</div><h3>Under review</h3><p>A paper describing this work is under double-blind review. It will be linked here after the review.</p></div>
   </div>
 </div></section>
 </main>
@@ -681,18 +676,6 @@ bars('accBars', [['Video-Foley (released)', 36.8, '--vf'], ['Video2RMS, our feat
   const img = document.getElementById('figImg'), cap = document.getElementById('figCap');
   function set(i){ img.src = F[i][0]; cap.textContent = F[i][1]; document.querySelectorAll('#figTabs button').forEach((b, j) => b.classList.toggle('on', j === i)); }
   document.querySelectorAll('#figTabs button').forEach((b, i) => b.addEventListener('click', () => set(i))); set(0);
-})();
-
-/* ---------------- paper reader */
-(function(){
-  const n = DATA.paperPages, th = document.getElementById('thumbs'), img = document.getElementById('pageImg'), no = document.getElementById('pageNo'); let p = 1;
-  th.innerHTML = Array.from({length: n}, (_, i) => '<button aria-label="Page ' + (i + 1) + '"><img src="paper/p' + (i + 1) + '.jpg" alt=""></button>').join('');
-  function go(k){ p = Math.min(n, Math.max(1, k)); img.src = 'paper/p' + p + '.jpg'; img.alt = 'Paper page ' + p; no.textContent = 'page ' + p + ' / ' + n;
-    [...th.children].forEach((b, i) => b.classList.toggle('on', i === p - 1)); }
-  [...th.children].forEach((b, i) => b.addEventListener('click', () => go(i + 1)));
-  document.getElementById('prevPage').addEventListener('click', () => go(p - 1));
-  document.getElementById('nextPage').addEventListener('click', () => go(p + 1));
-  go(1);
 })();
 
 /* ---------------- nav highlight */

@@ -129,8 +129,8 @@ def main():
     S["code_loss"] = highlight(open(os.path.join(ROOT, "foleyscore/losses.py"), encoding="utf-8").read(), PythonLexer(), fmt)
     S["code_cfg"] = highlight(open(os.path.join(ROOT, "configs/stage1_envformer.yaml"), encoding="utf-8").read(),
                               __import__("pygments.lexers", fromlist=["YamlLexer"]).YamlLexer(), HtmlFormatter(cssclass="code", style="github-dark"))
-    shutil.copy2(os.path.join(ROOT, "docs/handbook_figs/f3_architecture.png"), os.path.join(IMG, "architecture.png"))
-    shutil.copy2(os.path.join(ROOT, "docs/handbook_figs/f4_votes.png"), os.path.join(IMG, "votes.png"))
+    shutil.copy2(os.path.join(ROOT, "assets/architecture_layers.png"), os.path.join(IMG, "architecture.png"))
+    shutil.copy2(os.path.join(ROOT, "assets/frame_votes.png"), os.path.join(IMG, "votes.png"))
     shutil.copy2(os.path.join(ROOT, "paper/figs/fig_renderer.png"), os.path.join(IMG, "renderer.png"))
     print("architecture done")
 
@@ -154,7 +154,7 @@ def main():
         PythonLexer(), pyfmt)
     S["fdiff_code"] = highlight(open(os.path.join(ROOT, "foleyscore/features/extractors.py"), encoding="utf-8").read(),
                                 PythonLexer(), fmt)
-    shutil.copy2(os.path.join(ROOT, "docs/handbook_figs/f10_extractors.png"), os.path.join(IMG, "extractors.png"))
+    shutil.copy2(os.path.join(ROOT, "assets/extractors.png"), os.path.join(IMG, "extractors.png"))
     print("extractors done")
 
     # ---- training curves
@@ -514,7 +514,7 @@ from the edited event list. Solid: loudness of the generated audio.</figcaption>
 <ul><li>Architecture: <code>foleyscore/models/envformer.py</code> · losses <code>foleyscore/losses.py</code> · config <code>configs/stage1_envformer.yaml</code></li>
 <li>All results from saved predictions: <code>python tools/analyze_runs.py results/job2b</code></li>
 <li>Interactive version of this demo: <code>notebooks/EnvFormer_guide_demo.ipynb</code></li>
-<li>Paper: <code>paper/main.pdf</code> · Thesis: <code>thesis/MTech_thesis.pdf</code> · Handbook: <code>docs/FoleyScore_Project_Handbook.pdf</code></li>
+<li>Code and model: <code>https://github.com/Profesor47/EnvFormer</code></li>
 <li>This page: <code>python tools/make_guide_page.py</code></li></ul></section>
 </main></div></body></html>"""
     k = iter(range(2, 100))

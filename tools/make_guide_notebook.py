@@ -75,7 +75,7 @@ small Conv + Transformer trunk, and has **two heads**:
   curve as a hint.
 """)
 code("""
-display(Image(os.path.join(ROOT, "docs", "handbook_figs", "f3_architecture.png"), width=620))
+display(Image(os.path.join(ROOT, "assets", "architecture_layers.png"), width=620))
 """)
 md("### 1.1 Build the final model exactly as it was trained (config file → model)")
 code("""
@@ -108,7 +108,7 @@ parts = {
 }
 df = pd.DataFrame({"weights": parts}); df["share %"] = 100 * df.weights / df.weights.sum()
 display(df.style.format({"weights": "{:,}", "share %": "{:.1f}"}))
-v2rms = json.load(open(os.path.join(ROOT, "docs/handbook_figs/facts.json")))["params"]["video2rms_released"]
+v2rms = 80_168_442   # Video-Foley released Video2RMS
 print(f"TOTAL trainable weights: {c(model):,}   (Video-Foley's Video2RMS: {v2rms:,} → {v2rms / c(model):.1f}x larger)")
 """)
 md("""
