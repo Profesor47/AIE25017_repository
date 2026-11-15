@@ -39,7 +39,7 @@ REPORT = os.path.join(ROOT, "results/job6/analysis/report.json")
 GEN = {"gt": "results/job5/gen/gt", "full": "results/job6/results_gen6a/gen/full",
        "rewas": "results/job6/results_gen6a/gen/rewas", "vf": "results/job5/gen/vf",
        "mmaudio": "results/job6/results_mm/gen/mmaudio"}
-NAME = {"gt": "ground-truth env.", "full": "EnvFormer", "rewas": "ReWaS-style",
+NAME = {"gt": "ground-truth env.", "full": "ImpactFormer", "rewas": "ReWaS-style",
         "vf": "Video-Foley", "mmaudio": "MMAudio"}
 COL = {"gt": "#8a8a8a", "full": "#2b6fd6", "rewas": "#1e9e74", "vf": "#e0632f",
        "mmaudio": "#6a4cc9", "label": "#c4860a"}
@@ -295,8 +295,8 @@ def fig_perclip():
 def fig_hitavg():
     """Envelope averaged around every labelled test hit, and the onset-error distribution.
 
-    No clip is selected. EnvFormer (final model) and ReWaS-style use all three seeds; Video-Foley's
-    released model is a single run. Onsets: EnvFormer events, peaks of the curve for the baselines,
+    No clip is selected. ImpactFormer (final model) and ReWaS-style use all three seeds; Video-Foley's
+    released model is a single run. Onsets: ImpactFormer events, peaks of the curve for the baselines,
     each with the threshold and time bias chosen on validation (as in Table I)."""
     import make_paper_figs as P
     t = R.rms_frame_times(R.N_RMS)
@@ -340,7 +340,7 @@ def fig_hitavg():
     P.grid(a, "both")
     a.fill_between(x, 0, gt, color=C["gt_fill"], lw=0, zorder=1)
     a.plot(x, gt, color=C["gt"], lw=0.7, zorder=2, label="ground truth")
-    a.plot(x, res["ours"][0], color=C["ours"], lw=1.6, zorder=4, label="EnvFormer (ours)")
+    a.plot(x, res["ours"][0], color=C["ours"], lw=1.6, zorder=4, label="ImpactFormer (ours)")
     a.plot(x, res["rewas"][0], color=C["rewas"], lw=1.2, ls=(0, (4, 1.5)), zorder=3, label="ReWaS-style")
     a.plot(x, res["vf"][0], color=C["vf"], lw=1.2, zorder=3, label="Video-Foley (released)")
     a.axvline(0, color=C["ink"], lw=0.5, ls=(0, (1, 1.5)), zorder=1.5)

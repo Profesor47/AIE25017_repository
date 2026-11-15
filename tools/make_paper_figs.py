@@ -6,7 +6,7 @@ which is parsed from results/job6/analysis/report.md and results/quality/report.
     python tools/make_paper_figs.py            # writes paper/figs/*.pdf|png
 
 One colour per system in every figure (reference categorical palette, fixed order):
-EnvFormer blue, Video-Foley orange, ReWaS-style aqua, Video2RMS-arch yellow, ablations magenta / green,
+ImpactFormer blue, Video-Foley orange, ReWaS-style aqua, Video2RMS-arch yellow, ablations magenta / green,
 MMAudio violet, ground truth neutral grey.
 """
 from __future__ import annotations
@@ -188,7 +188,7 @@ def fig_example():
     h = [Line2D([], [], color=C["gt_fill"], lw=5), Line2D([], [], color=C["ink"], lw=0.6, ls=(0, (1, 1.5))),
          Line2D([], [], color=C["ours"], lw=1.1), Line2D([], [], color=C["ours"], lw=0, marker="o", ms=3)]
     h += [Line2D([], [], color=C["vf"], lw=1.1), Line2D([], [], color=C["rewas"], lw=1.1, ls=(0, (4, 1.5)))]
-    fig.legend(h, ["ground truth", "labelled hit", "EnvFormer dense curve", "EnvFormer events",
+    fig.legend(h, ["ground truth", "labelled hit", "ImpactFormer dense curve", "ImpactFormer events",
                    "Video-Foley (released)", "ReWaS-style"], ncol=3, loc="lower center",
                bbox_to_anchor=(0.53, 0.885), handlelength=1.5, columnspacing=0.9, labelspacing=0.25)
     fig.subplots_adjust(top=0.84)
@@ -261,7 +261,7 @@ def parse_md_table(path, header_start):
 def fig_audio(width, height, name):
     tim = parse_md_table(os.path.join(ROOT, "results/job6/analysis/report.md"), "| condition")
     qual = parse_md_table(os.path.join(ROOT, "results/quality/report.md"), "| condition")
-    pts = [("gt", "ground-truth curve", C["gt"], "s"), ("full", "EnvFormer (ours)", C["ours"], "o"),
+    pts = [("gt", "ground-truth curve", C["gt"], "s"), ("full", "ImpactFormer (ours)", C["ours"], "o"),
            ("rewas", "ReWaS-style", C["rewas"], "D"), ("vf", "Video-Foley", C["vf"], "^"),
            ("mmaudio", "MMAudio + label prompt", C["mm"], "v"), ("mmaudio_notext", "MMAudio, video only", C["mm"], "v")]
     fig, ax = plt.subplots(figsize=(width, height))
@@ -387,7 +387,7 @@ def fig_frame_offsets():
 
 def fig_kshot():
     s = json.load(open(os.path.join(ROOT, "results/job2b/analysis/summary.json")))
-    systems = [("EnvFormer (events)", "v2_envformer_full", "event", C["ours"], "-", "o"),
+    systems = [("ImpactFormer (events)", "v2_envformer_full", "event", C["ours"], "-", "o"),
                ("frame-level events", "v2_envformer_frame", "event", C["frame"], (0, (4, 1.5)), "s"),
                ("dense-only curve", "v2_envformer_dense", "curve", C["dense"], (0, (2, 1)), "D"),
                ("ReWaS-style", "v2_rewasacc", "curve", C["rewas"], (0, (5, 1.5, 1, 1.5)), "^"),
@@ -413,14 +413,14 @@ def fig_kshot():
 
 def fig_loophole():
     rows = {"always class 1": (0.830, 0.341), "Video-Foley (released)": (0.357, 0.368),
-            "ReWaS-style (official sel.)": (0.829, 0.405), "EnvFormer (ours)": (0.448, 0.454)}
+            "ReWaS-style (official sel.)": (0.829, 0.405), "ImpactFormer (ours)": (0.448, 0.454)}
     s = json.load(open(os.path.join(ROOT, "results/job2b/analysis/summary.json")))
 
     def m(group, key):
         return float(np.mean([s[k]["loud"][key] for k in s if A.group_of(k) == group]))
     rows["Video-Foley (released)"] = (m("vf_released", "both_acc5"), m("vf_released", "active_acc5"))
     rows["ReWaS-style (official sel.)"] = (m("v2_rewas", "both_acc5"), m("v2_rewas", "active_acc5"))
-    rows["EnvFormer (ours)"] = (m("v2_envformer_full", "both_acc5"), m("v2_envformer_full", "active_acc5"))
+    rows["ImpactFormer (ours)"] = (m("v2_envformer_full", "both_acc5"), m("v2_envformer_full", "active_acc5"))
     cols = [C["muted"], C["vf"], C["rewas"], C["ours"]]
     fig, ax = plt.subplots(figsize=(TXT_W * 0.62, 2.0))
     grid(ax, "y")
@@ -482,8 +482,8 @@ def fig_renderer():
 def main():
     info = {}
     fig_renderer()
-    paper_sys = [("EnvFormer events (ours)", "v2_envformer_full", "event", C["ours"], "-", "o"),
-                 ("dense-only EnvFormer", "v2_envformer_dense", "curve", C["dense"], (0, (2, 1)), "D"),
+    paper_sys = [("ImpactFormer events (ours)", "v2_envformer_full", "event", C["ours"], "-", "o"),
+                 ("dense-only ImpactFormer", "v2_envformer_dense", "curve", C["dense"], (0, (2, 1)), "D"),
                  ("ReWaS-style", "v2_rewasacc", "curve", C["rewas"], (0, (5, 1.5, 1, 1.5)), "^"),
                  ("Video2RMS arch.", "v2_v2rms", "curve", C["v2rms"], (0, (4, 1.5)), "s"),
                  ("Video-Foley (released)", "vf_released", "curve", C["vf"], (0, (1, 1)), "v")]
