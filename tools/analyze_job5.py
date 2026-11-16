@@ -1,7 +1,7 @@
 """Score the audio generated in Job 5 (Video-Foley's RMS-ControlNet driven by different loudness curves).
 
 Main comparison (same clips, prompts and seeds; only the loudness curve differs):
-  gt (quantised ground truth, ceiling) / ours (EnvFormer) / vf (Video-Foley's released Video2RMS)
+  gt (quantised ground truth, ceiling) / ours (ImpactFormer) / vf (Video-Foley's released Video2RMS)
 Metrics per generated clip:
   E-L1 (Video-Foley's evaluate_v2s: L1 between frame RMS of generated and ground-truth audio,
         512/128 framing, no filter, 10 s) and the same on the filtered target curve (our protocol)

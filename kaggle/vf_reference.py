@@ -13,7 +13,7 @@ Frames/flow JPEGs are deleted chunk by chunk to keep disk use small. Finished cl
 Then `score`:
   a. Video-Foley's own evaluate.py on their own cut audio (their metric code, both silence rules)
   b. our engine: preds_val.npz / preds_test.npz in runs/vf_released, so analyze_runs.py treats it like
-     any of our runs (active-step accuracy, timing vs human labels, bootstrap against EnvFormer)
+     any of our runs (active-step accuracy, timing vs human labels, bootstrap against ImpactFormer)
 
 Deviation from their script, stated in the paper: we cut each segment straight from the recording
 instead of first re-encoding the whole recording (their `pipline_align` only trims to audio length).

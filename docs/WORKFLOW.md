@@ -9,7 +9,7 @@ This guide covers the whole project, from cutting the clips to building the figu
 | `external/MMAudio/` | MMAudio code; its Synchformer extractor is used | `git clone https://github.com/hkchengrex/MMAudio.git external/MMAudio` |
 | `video-foley-assets/` | Video-Foley's released checkpoints and sample videos | links in Video-Foley's README |
 | `.cache/` | Synchformer and evaluation weights | downloaded on first use (see below) |
-| `models/envformer_final/` | the trained EnvFormer (`best.pt`) | this repository's v1.0 release |
+| `models/envformer_final/` | the trained ImpactFormer (`best.pt`) | this repository's v1.0 release |
 | `results/` | Kaggle outputs and analyses | the jobs below; the final reports are copied into `reports/` |
 | `dist/` | code and data bundles for Kaggle | `tools/make_kaggle_bundle.py`, `tools/make_gh_slim.py` |
 | `notebooks/`, `website/` | demo page, demo notebook, comparison demo, project website | the build tools below |
@@ -77,7 +77,7 @@ Local data:
 
 ## Pretrained model and live demo
 
-`tools/guide_demo.py` runs EnvFormer on one real clip on the CPU. It uses the **final** model when these files exist:
+`tools/guide_demo.py` runs ImpactFormer on one real clip on the CPU. It uses the **final** model when these files exist:
 
 1. `models/envformer_final/best.pt`, from the repository's v1.0 release. This is the Job 2b output `runs/v2_envformer_full_s0/best.pt`. Its config is `configs/envformer_final.yaml`, and it is also stored inside the checkpoint.
 2. `.cache/mmaudio/ext_weights/synchformer_state_dict.pth`, from https://github.com/hkchengrex/MMAudio/releases/download/v0.1/synchformer_state_dict.pth (MD5 `5b2f5594b0730f70e41e549b7c94390c`).
@@ -92,18 +92,18 @@ Local data:
 - all results tables and figures;
 - videos of one test clip with every soundtrack, and the event edits.
 
-**The notebook** has the same material as runnable code. Build it with `python tools/make_guide_notebook.py`, then run all cells. It is written to `notebooks/EnvFormer_guide_demo.ipynb`.
+**The notebook** has the same material as runnable code. Build it with `python tools/make_guide_notebook.py`, then run all cells. It is written to `notebooks/ImpactFormer_guide_demo.ipynb`.
 
 ## Comparison demo
 
 `python tools/make_comparison_demo.py` writes `notebooks/comparison_demo/index.html` and a zip next to it.
-- **Contents:** five test clips, each a silent video whose soundtrack you switch live (real / EnvFormer / Video-Foley / ReWaS-style / MMAudio), with a hit timeline per system against the human labels.
+- **Contents:** five test clips, each a silent video whose soundtrack you switch live (real / ImpactFormer / Video-Foley / ReWaS-style / MMAudio), with a hit timeline per system against the human labels.
 - **How the clips are chosen:** a fixed rule picks the 20th, 40th, 50th, 60th and 80th percentiles of our audio F1@50 among the 240 generated clips.
 - **Testing over HTTP:** run `python tools/serve_range.py 8767 notebooks/comparison_demo`. Media seeking needs range requests, which this server supports.
 
 ## Project website
 
-Live page: https://profesor47.github.io/EnvFormer/. It is served by GitHub Pages from the repository's `gh-pages` branch.
+Live page: https://profesor47.github.io/ImpactFormer/. It is served by GitHub Pages from the repository's `gh-pages` branch.
 
 To rebuild and publish it:
 1. Run `python tools/make_comparison_demo.py` to make the clips and soundtracks.

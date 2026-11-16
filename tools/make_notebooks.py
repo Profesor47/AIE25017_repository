@@ -352,7 +352,7 @@ NB5 = [
 are inside the code zip (`kaggle/job5_items.npz`).
 
 880 generations, Video-Foley's settings (DDIM 200 steps, guidance 3.5, their text prompts):
-240 test clips × {ground-truth curve, our EnvFormer curve, Video-Foley's released Video2RMS curve},
+240 test clips × {ground-truth curve, our ImpactFormer curve, Video-Foley's released Video2RMS curve},
 same prompt and seed per clip, plus 40 clips × {base, remove one hit, move it 150 ms, 4× longer decay}.
 
 1. Run down to the smoke test (~10 min). Check: `generator loaded; 0 weights not in the checkpoint`,
@@ -415,7 +415,7 @@ NB6A = [
 **Inputs:** **foleyscore-code** (zip version 2026.11.05.1 or newer) and **video-foley-assets** (with
 `ControlNetstep300000.pth`). Same generator, settings, clips, prompts and seeds as Job 5; the curves are in
 `kaggle/job6_items.npz`:
-- **full**: our final EnvFormer (with frame votes)
+- **full**: our final ImpactFormer (with frame votes)
 - **rewas**: the ReWaS-style regressor, fairly selected (Job 2d)
 
 480 generations, ~40 s each, so ~2.7 h on two GPUs. Independent of Job 6b, so the two can run at the same time.

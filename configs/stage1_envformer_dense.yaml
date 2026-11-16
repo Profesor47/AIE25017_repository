@@ -1,4 +1,4 @@
-# Ablation: EnvFormer without the event branch (dense head only)
+# Ablation: ImpactFormer without the event branch (dense head only)
 data:
   streams: [sync, dino, fdiff]
   val_frac: 0.1

@@ -11,7 +11,7 @@ from . import decode as D
 from . import rms as R
 from . import losses as L
 from . import metrics as M
-from .models import EnvFormer, ReWaSLike, Video2RMS, Video2RMSStreams
+from .models import ImpactFormer, ReWaSLike, Video2RMS, Video2RMSStreams
 
 STREAM_DIMS = {"sync": 768, "dino": 400, "fdiff": 64, "clip": 1024, "tsn": 2048}
 
@@ -21,8 +21,8 @@ def build_model(cfg: dict) -> torch.nn.Module:
     streams = {s: STREAM_DIMS[s] for s in cfg["data"]["streams"]}
     if m["type"] == "video2rms":
         return Video2RMSStreams(streams, relu_logits=m.get("relu_logits", True))
-    if m["type"] == "envformer":
-        return EnvFormer(streams, **m.get("args", {}))
+    if m["type"] in ("impactformer", "envformer"):  # "envformer": working name in older configs
+        return ImpactFormer(streams, **m.get("args", {}))
     if m["type"] == "rewas":
         return ReWaSLike(streams, **m.get("args", {}))
     raise ValueError(m["type"])
@@ -87,7 +87,7 @@ def predict(model, loader, device, streams, amp: bool = True, use_times: bool = 
         with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=amp and device.type == "cuda"):
             out = model(feats_of(batch, streams, use_times))
         # keep low-confidence candidates; the threshold is chosen on validation in full_eval
-        events = model.events(out, thresh=0.02) if isinstance(model, EnvFormer) and "ev_logit" in out else None
+        events = model.events(out, thresh=0.02) if isinstance(model, ImpactFormer) and "ev_logit" in out else None
         for b in range(len(batch["id"])):
             res.append({
                 "id": batch["id"][b],
@@ -175,7 +175,7 @@ def full_eval(val_preds: list[dict], test_preds: list[dict], viterbi_grid=(0.1, 
     res["curve_onset_bias_ms"] = bias * 1000
     res["test_onsets_curve"] = onset_scores([t - bias for t in test_curve], [p["gt_onsets"] for p in test_preds])
 
-    # onsets from the event head (EnvFormer): threshold and bias chosen on validation
+    # onsets from the event head (ImpactFormer): threshold and bias chosen on validation
     if test_preds and test_preds[0]["events"] is not None:
         def ev_times(preds, th):
             return [np.array([e[0] for e in p["events"] if e[1] >= th], np.float32) for p in preds]

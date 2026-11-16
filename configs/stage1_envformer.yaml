@@ -1,4 +1,4 @@
-# EnvFormer, full model (all contributions on)
+# ImpactFormer, full model (all contributions on)
 data:
   streams: [sync, dino, fdiff]     # add clip if extracted
   val_frac: 0.1

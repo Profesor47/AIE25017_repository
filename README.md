@@ -1,25 +1,25 @@
 <p align="center">
-  <a href="https://profesor47.github.io/EnvFormer/"><img src="assets/banner.png" width="100%" alt="Seeing Sound Events: EnvFormer predicts every hit in a silent video"></a>
+  <a href="https://profesor47.github.io/ImpactFormer/"><img src="assets/banner.png" width="100%" alt="Seeing Sound Events: ImpactFormer predicts every hit in a silent video"></a>
 </p>
 
-<h1 align="center">EnvFormer</h1>
+<h1 align="center">ImpactFormer</h1>
 
 <p align="center">
   <b>Explicit, editable sound-event prediction for well-timed video-to-Foley generation</b>
 </p>
 
 <p align="center">
-  <a href="https://profesor47.github.io/EnvFormer/"><img alt="Project page" src="https://img.shields.io/badge/project-page-2a78d6"></a>
-  <a href="https://profesor47.github.io/EnvFormer/#demo"><img alt="Listening demo" src="https://img.shields.io/badge/demo-listen-1baf7a"></a>
-  <a href="https://github.com/Profesor47/EnvFormer/releases/tag/v1.0"><img alt="Model v1.0" src="https://img.shields.io/badge/model-v1.0-6250d6"></a>
+  <a href="https://profesor47.github.io/ImpactFormer/"><img alt="Project page" src="https://img.shields.io/badge/project-page-2a78d6"></a>
+  <a href="https://profesor47.github.io/ImpactFormer/#demo"><img alt="Listening demo" src="https://img.shields.io/badge/demo-listen-1baf7a"></a>
+  <a href="https://github.com/Profesor47/ImpactFormer/releases/tag/v1.0"><img alt="Model v1.0" src="https://img.shields.io/badge/model-v1.0-6250d6"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-eda100"></a>
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-3776ab">
   <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-2.x-ee4c2c">
 </p>
 
 <p align="center">
-  <a href="https://profesor47.github.io/EnvFormer/">Project page</a> ·
-  <a href="https://profesor47.github.io/EnvFormer/#demo">Listen</a> ·
+  <a href="https://profesor47.github.io/ImpactFormer/">Project page</a> ·
+  <a href="https://profesor47.github.io/ImpactFormer/#demo">Listen</a> ·
   <a href="#results">Results</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#reproducing-the-experiments">Reproduce</a> ·
@@ -28,9 +28,11 @@
 
 ---
 
-EnvFormer reads a silent video and writes down every impact it expects to hear: **when it happens, how loud it peaks and how long it rings**. A differentiable renderer turns that event list into the loudness envelope that drives an envelope-conditioned audio generator (Video-Foley's RMS2Sound), which is used unchanged. It is Stage 1 of FoleyScore, a two-stage video-to-Foley system.
+ImpactFormer reads a silent video and writes down every impact it expects to hear: **when it happens, how loud it peaks and how long it rings**. A differentiable renderer turns that event list into the loudness envelope that drives an envelope-conditioned audio generator (Video-Foley's RMS2Sound), which is used unchanged. It is Stage 1 of FoleyScore, a two-stage video-to-Foley system.
 
-Envelope predictors such as Video-Foley's Video2RMS regress one loudness value per video frame: they have no notion of an individual hit, onsets are blurred, and a single sound cannot be edited. EnvFormer predicts the hits themselves.
+Envelope predictors such as Video-Foley's Video2RMS regress one loudness value per video frame: they have no notion of an individual hit, onsets are blurred, and a single sound cannot be edited. ImpactFormer predicts the hits themselves.
+
+> **Name.** The model was developed under the working name *EnvFormer*. Run IDs, config files and `foleyscore/models/envformer.py` keep that name, and `EnvFormer` remains an alias of the `ImpactFormer` class.
 
 ## Highlights
 
@@ -45,7 +47,7 @@ Envelope predictors such as Video-Foley's Video2RMS regress one loudness value p
 
 ## How it works
 
-<p align="center"><img src="assets/architecture.png" width="100%" alt="EnvFormer architecture"></p>
+<p align="center"><img src="assets/architecture.png" width="100%" alt="ImpactFormer architecture"></p>
 
 1. **Three frozen views of the video.** Synchformer (which motions make a sound, 124 × 768), DINOv2-S/14 (what is being struck, 300 × 400) and frame difference (exactly when the picture changes, 300 × 64).
 2. **Fusion at the true frame times.** Each stream is projected to 384 dimensions, interpolated to the real time of each of the 300 frames, tagged and summed, then processed by two Conv1d blocks and six Transformer blocks with rotary positions.
@@ -64,14 +66,14 @@ On the Greatest Hits test set (732 clips, three seeds). Accuracy is measured on 
 | Video-Foley (released) | .044 | 18.2 | 36.8 | 51.0 | .174 | .388 | .580 | 80.2 M |
 | Video2RMS arch., our features | .040 | 21.2 | 41.9 | 57.2 | .241 | .511 | .713 | 82.7 M |
 | ReWaS-style | **.028** | **23.5** | 44.2 | 59.5 | .245 | .532 | .736 | 4.0 M |
-| **EnvFormer** | .035 | 23.1 | **45.4** | **61.4** | **.358** | **.647** | **.793** | 13.5 M |
+| **ImpactFormer** | .035 | 23.1 | **45.4** | **61.4** | **.358** | **.647** | **.793** | 13.5 M |
 
 **Generated audio** (240 test clips). The first four rows use Video-Foley's released RMS2Sound with the same prompt and seed, so only the envelope differs.
 
 | Envelope / system | F1@25 ms | F1@50 ms | E-L1 ↓ | FAD ↓ | CLAP-A ↑ |
 |---|---|---|---|---|---|
 | ground truth (upper limit) | .751 | .799 | .0087 | 69.2 | .590 |
-| **EnvFormer** | **.533** | **.705** | **.0135** | 68.9 | .587 |
+| **ImpactFormer** | **.533** | **.705** | **.0135** | 68.9 | .587 |
 | ReWaS-style | .472 | .644 | .0145 | 68.6 | .585 |
 | Video-Foley | .346 | .517 | .0160 | 69.7 | .585 |
 | MMAudio (video + text) | .138 | .269 | .0255 | **48.9** | **.645** |
@@ -97,20 +99,20 @@ Per-seed numbers, ablations and bootstrap tests are in [`reports/`](reports/).
 ## Listen
 
 <p align="center">
-  <a href="https://profesor47.github.io/EnvFormer/#demo"><img src="assets/demo.png" width="85%" alt="Listening demo: five test clips, five soundtracks"></a>
+  <a href="https://profesor47.github.io/ImpactFormer/#demo"><img src="assets/demo.png" width="85%" alt="Listening demo: five test clips, five soundtracks"></a>
 </p>
-<p align="center"><sub>Five test clips, five soundtracks (real, EnvFormer, Video-Foley, ReWaS-style, MMAudio), switchable while the video plays. <a href="https://profesor47.github.io/EnvFormer/#demo">Open the demo</a>.</sub></p>
+<p align="center"><sub>Five test clips, five soundtracks (real, ImpactFormer, Video-Foley, ReWaS-style, MMAudio), switchable while the video plays. <a href="https://profesor47.github.io/ImpactFormer/#demo">Open the demo</a>.</sub></p>
 
 ## Quick start
 
 ```bash
-git clone https://github.com/Profesor47/EnvFormer.git
-cd EnvFormer
+git clone https://github.com/Profesor47/ImpactFormer.git
+cd ImpactFormer
 pip install -r requirements.txt
 python -m pytest tests -q
 ```
 
-Load the trained model ([release v1.0](https://github.com/Profesor47/EnvFormer/releases/tag/v1.0), saved as `models/envformer_final/best.pt`):
+Load the trained model ([release v1.0](https://github.com/Profesor47/ImpactFormer/releases/tag/v1.0), saved as `models/envformer_final/best.pt`):
 
 ```python
 import torch
@@ -153,7 +155,7 @@ The GPU jobs ran on Kaggle (NVIDIA T4). Each is a notebook in [`kaggle/`](kaggle
 | Job | Notebook | What it does |
 |---|---|---|
 | 1b | `01_gh_features` | cut the clips; audio targets; three feature streams at true frame times |
-| 2b–2d | `02_train_stage1` | train EnvFormer, ablations and baselines with three seeds |
+| 2b–2d | `02_train_stage1` | train ImpactFormer, ablations and baselines with three seeds |
 | 3 | `03_diagnostics` | frame-time offsets, scoring variants, timing breakdown |
 | 4 | `04_vf_reference` | Video-Foley's released model through its own pipeline |
 | 5, 6a | `05_vf_generate`, `06a_vf_generate_more` | audio from Video-Foley's generator with each envelope; editing |
@@ -174,9 +176,9 @@ python -m foleyscore.train_stage1 --config configs/stage1_envformer.yaml --data_
 ## Repository layout
 
 ```
-EnvFormer/
+ImpactFormer/
 ├── foleyscore/          model, feature extractors, targets, losses, metrics, training
-│   └── models/envformer.py   EnvFormer, frame voting, differentiable renderer
+│   └── models/envformer.py   ImpactFormer, frame voting, differentiable renderer
 ├── configs/             training settings (envformer_final.yaml = released model)
 ├── kaggle/              GPU jobs as notebooks, with their scripts and inputs
 ├── tools/               analysis, statistics, figures, demos, project page

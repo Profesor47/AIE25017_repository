@@ -19,7 +19,7 @@ is fixed **before** the runs, so the paper reports what the data says, not what 
 
 ## 2. Paper story (revised)
 
-**Main contribution: explicit sound events from silent video.** EnvFormer predicts a list of sound
+**Main contribution: explicit sound events from silent video.** ImpactFormer predicts a list of sound
 events (time, peak, decay), renders them with a differentiable envelope model and uses them
 as a prior for Video-Foley's 64-class loudness head. Events are editable controls for a
 generator, and they are measurably physical (decay per material).
@@ -68,7 +68,7 @@ Data v2 = Job 1b features with true frame times. Data v1 = old features. 3 seeds
 | Test | Pass if | Claim it decides |
 |---|---|---|
 | C1 sub-frame | on either pair (novote vs frame, or resync vs resyncframe): event F1@10 higher, raw or recording-calibrated (p < 0.05), **and** inside-frame error < frame-centre guess | "sub-frame" in title and abstract |
-| C8 published system | final EnvFormer better than vf_released on official E-L1 and active ±3 dB (p < 0.05), and on timing F1@25; also report vf_released under their own evaluate.py next to their paper's table (does their checkpoint reproduce their numbers?) | "outperforms Video-Foley" is stated against their own released model and pipeline, not a reimplementation |
+| C8 published system | final ImpactFormer better than vf_released on official E-L1 and active ±3 dB (p < 0.05), and on timing F1@25; also report vf_released under their own evaluate.py next to their paper's table (does their checkpoint reproduce their numbers?) | "outperforms Video-Foley" is stated against their own released model and pipeline, not a reimplementation |
 | C7 re-sync | v2_resync > v2_novote on recording-calibrated F1@10 or F1@25 (p < 0.05), raw F1@25 not worse, E-L1 not worse (CI ≤ +0.001); supporting: model bias vs audit lag r > 0.3 | re-synced training is a method contribution; resync becomes the final model and the baselines (C3, C5) are re-checked against it |
 | C2 timestamps | v2_novote > v1_novote on F1@10 and F1@25 (p < 0.05) | timestamp-exact pipeline is a method contribution, not just a bug fix |
 | C3 events | v2_novote events > v2_dense curve on F1@25, F1@50, AP (p < 0.05) and E-L1 not worse (95 % CI of difference ≤ +0.001) | main contribution |
@@ -116,7 +116,7 @@ Their architecture on our features (v2_v2rms) already improves to 0.072 / 41.9 %
 **Metric finding, now with a trained model.** The official rule drops steps only where prediction
 *and* target are silent, so each model is scored on a different set of steps. The ReWaS-style regressor
 never outputs exact silence: under the official rule it scores 83 % ±3 dB and E-L1 0.019 (best in the table),
-but on active steps it is worse than EnvFormer (40.5 vs 45.0 %). Its validation score under the official
+but on active steps it is worse than ImpactFormer (40.5 vs 45.0 %). Its validation score under the official
 rule is best at epoch 10 (near-silent output) and gets worse as the model learns, so checkpoint selection
 by the official metric picks the degenerate model. Job 2c reruns it with selection on active steps
 (`train.select_drop=target`).
@@ -124,7 +124,7 @@ by the official metric picks the degenerate model. Job 2c reruns it with selecti
 **Job 2c verdicts (4 Nov).**
 - **C6 votes: passes with 3 seeds.** full vs novote: F1@10 +0.015, F1@25 +0.013, F1@50 +0.014 (all p ≤ 0.001),
   active ±3 dB +0.0044 (p = 0.006), E-L1 −0.0002 (p = 0.07), AP 0.771 vs 0.745.
-  **Final model becomes v2_envformer_full** (EnvFormer with frame votes): E-L1 0.035, active ±1/3/6 dB
+  **Final model becomes v2_envformer_full** (ImpactFormer with frame votes): E-L1 0.035, active ±1/3/6 dB
   23.1/45.4/61.4 %, event F1@10/25/50 0.358/0.647/0.793, median 12.4 ms, AP 0.771, decay ρ 0.659.
   vs vf_released: F1@25 +0.260, active ±3 dB +0.086, E-L1 −0.009; vs v2_v2rms: F1@25 +0.136, ±3 dB +0.035;
   vs frame-level events: F1@10 +0.059; vs dense curve: F1@25 +0.071 (all p < 0.001).
@@ -145,7 +145,7 @@ by the official metric picks the degenerate model. Job 2c reruns it with selecti
   **It wins linear E-L1** (official 0.028 vs 0.035, active steps 0.0351 vs 0.0367, so not only the loophole);
   ±1 dB and µ-law E-L1 tie. Pre-registered C5 (better on official E-L1 *and* active ±3 dB) **fails vs ReWaS
   on E-L1**; passes vs Video2RMS. Report the trade-off openly: the L2 regressor gives the lowest
-  linear-amplitude error; EnvFormer gives better dB accuracy at ±3/±6 dB, much better timing and decay, and
+  linear-amplitude error; ImpactFormer gives better dB accuracy at ±3/±6 dB, much better timing and decay, and
   editable events. Report ReWaS under all three selection rules (official / active E-L1 / active ±3 dB)
   as part of the metric finding: its ranking depends on the selection rule, ours does not.
   To do (Job 6): ReWaS curves through the generator, so the trade-off is also measured on audio.
@@ -196,7 +196,7 @@ contain "a person None None"; we keep their behaviour, identical across conditio
 
 Same 240 test clips (155 recordings) and seeds as Job 5.
 - **6a** (`06a_vf_generate_more.ipynb`, `kaggle/job6_items.npz`, ~2.7 h on T4 x2): Video-Foley's generator driven by
-  **full** (final EnvFormer, s0) and **rewas** (v2_rewasacc_s0) curves; same prompts as Job 5.
+  **full** (final ImpactFormer, s0) and **rewas** (v2_rewasacc_s0) curves; same prompts as Job 5.
 - **6b** (`06b_mmaudio.ipynb`, `kaggle/job6_mmaudio.npz`, ~1–2 h on T4 x2): MMAudio large_44k_v2 from the video
   (demo settings: Euler 25 steps, CFG 4.5, 10 s), **mmaudio** = video + clean label prompt (material/action
   words without Video-Foley's "None" placeholders, so MMAudio gets at least the information their generator gets),
@@ -225,7 +225,7 @@ Same 240 test clips (155 recordings) and seeds as Job 5.
 | audio from | F1@25 | F1@50 | F1@100 | E-L1 | hit-count err | FAD ↓ | CLAP-A ↑ | CLAP-T ↑ |
 |---|---|---|---|---|---|---|---|---|
 | ground-truth curve | 0.751 | 0.799 | 0.812 | 0.0087 | 4.78 | 69.2 | 0.590 | 0.202 |
-| **full (final EnvFormer)** | **0.533** | **0.705** | **0.763** | **0.0135** | 4.65 | 68.9 | 0.587 | 0.205 |
+| **full (final ImpactFormer)** | **0.533** | **0.705** | **0.763** | **0.0135** | 4.65 | 68.9 | 0.587 | 0.205 |
 | ours (no votes, Job 5) | 0.518 | 0.690 | 0.751 | 0.0138 | 4.83 | 68.7 | 0.586 | 0.207 |
 | ReWaS-style curve | 0.472 | 0.644 | 0.725 | 0.0145 | 6.27 | 68.6 | 0.585 | 0.204 |
 | Video-Foley curve | 0.346 | 0.517 | 0.621 | 0.0160 | 4.97 | 69.7 | 0.585 | 0.206 |
@@ -245,7 +245,7 @@ Same 240 test clips (155 recordings) and seeds as Job 5.
 - **Reported openly:** MMAudio with its prompt sounds better (FAD 48.9 vs 68.9, CLAP-A +0.06, p < 0.001) — a
   stronger 44 kHz generator that also received the label words; without the prompt it is worse than ours (FAD 84.8).
   Story: state-of-the-art V2A sounds good but places hits ~60 ms late and smeared; explicit events fix timing,
-  and putting EnvFormer events into a strong generator (Stage 2) is the natural next step.
+  and putting ImpactFormer events into a strong generator (Stage 2) is the natural next step.
 
 ## 4e. Listening test (built 5 Nov; rule fixed before any data)
 

@@ -1,13 +1,13 @@
-"""Helpers for the guide demo (notebooks/EnvFormer_guide_demo.ipynb and tools/make_guide_page.py):
-run a trained EnvFormer on one real Greatest Hits clip on the CPU.
+"""Helpers for the guide demo (notebooks/ImpactFormer_guide_demo.ipynb and tools/make_guide_page.py):
+run a trained ImpactFormer on one real Greatest Hits clip on the CPU.
 
 Two modes, chosen automatically:
 
-* FINAL (preferred): the final EnvFormer (v2_envformer_full_s0, Job 2b) with all three streams and true frame
+* FINAL (preferred): the final ImpactFormer (v2_envformer_full_s0, Job 2b) with all three streams and true frame
   times, exactly as in the paper. Needs two files on this PC:
     models/envformer_final/best.pt                         (repository release v1.0 = Job 2b Kaggle output)
     .cache/mmaudio/ext_weights/synchformer_state_dict.pth  (MMAudio release v0.1, MD5 5b2f5594…)
-* JOB2 (fallback): the Job 2 EnvFormer checkpoint already on this PC (first data version, 30 fps frames), run with
+* JOB2 (fallback): the Job 2 ImpactFormer checkpoint already on this PC (first data version, 30 fps frames), run with
   DINOv2 + frame difference only. Weaker; used only when the final files are missing.
 """
 from __future__ import annotations
@@ -108,9 +108,9 @@ def load_model(kind: str | None = None):
 
 def describe(kind: str) -> str:
     if kind == "final":
-        return ("Final EnvFormer (Job 2b, seed 0): all three streams (Synchformer, DINOv2, frame difference), "
+        return ("Final ImpactFormer (Job 2b, seed 0): all three streams (Synchformer, DINOv2, frame difference), "
                 "every real frame with its true timestamp — the model behind the paper's numbers.")
-    return ("Job 2 EnvFormer checkpoint (first data version, frames resampled to 30 fps), run with DINOv2 + frame "
+    return ("Job 2 ImpactFormer checkpoint (first data version, frames resampled to 30 fps), run with DINOv2 + frame "
             "difference only because the Synchformer weights are not on this PC. Weaker than the final model.")
 
 

@@ -6,8 +6,8 @@ These are the analysis reports from the final runs. Each is a copy of a file the
 |---|---|---|
 | [envelope_results.md](envelope_results.md) | Envelope prediction on the 732 test clips: every model group, mean ± std over 3 seeds, ablations, paired recording-bootstrap tests, decay per material | `tools/analyze_runs.py results/job2b` |
 | [envelope_results_summary.json](envelope_results_summary.json) | The same results in machine-readable form, per seed | `tools/analyze_runs.py` |
-| [generation_all_systems.md](generation_all_systems.md) | Generated audio on 240 test clips: Video-Foley's RMS2Sound driven by each loudness curve (ground truth, EnvFormer, ReWaS-style, Video-Foley), plus MMAudio from the video | `tools/analyze_job5.py ... --more results/job6/gen` |
-| [generation_job5.md](generation_job5.md) | The first generation run (Job 5), with the earlier EnvFormer, including the event-editing experiment | `tools/analyze_job5.py results/job5/gen` |
+| [generation_all_systems.md](generation_all_systems.md) | Generated audio on 240 test clips: Video-Foley's RMS2Sound driven by each loudness curve (ground truth, ImpactFormer, ReWaS-style, Video-Foley), plus MMAudio from the video | `tools/analyze_job5.py ... --more results/job6/gen` |
+| [generation_job5.md](generation_job5.md) | The first generation run (Job 5), with the earlier ImpactFormer, including the event-editing experiment | `tools/analyze_job5.py results/job5/gen` |
 | [audio_quality.md](audio_quality.md) | FAD (PANNs Wavegram-Logmel embeddings) and CLAP similarity of the generated audio | `tools/audio_quality.py` |
 | [av_sync_audit.md](av_sync_audit.md) | Model-free audit of motion-to-sound timing in Greatest Hits | `tools/av_audit.py` |
 | [diagnostics.md](diagnostics.md) | Frame-time offsets from 29.97 → 30 fps resampling, scoring variants, timing breakdown | `kaggle/03_diagnostics.ipynb` (Job 3) |
@@ -15,14 +15,14 @@ These are the analysis reports from the final runs. Each is a copy of a file the
 **Group names** in the reports:
 - `v2_*`: models trained on data version 2, which keeps the true frame times.
 - `v1_*`: models trained on the first data version, with frames resampled to 30 fps.
-- `v2_envformer_full`: the final EnvFormer.
+- `v2_envformer_full`: the final ImpactFormer.
 - The ablations remove one part each: `novote`, `frame` (frame-level events), `dense` (no event branch), and `resync` (per-recording timing correction).
 - `vf_released`: Video-Foley's released checkpoint, scored with its own preprocessing.
 - `v2_rewas`: the ReWaS-style baseline.
 
 In the generation reports:
-- `full`: the final EnvFormer.
-- `ours`: the earlier EnvFormer (first data version).
+- `full`: the final ImpactFormer.
+- `ours`: the earlier ImpactFormer (first data version).
 - `gt`: the ground-truth envelope.
 - `vf`: Video-Foley's released Video2RMS.
 - `rewas`: the ReWaS-style curve.

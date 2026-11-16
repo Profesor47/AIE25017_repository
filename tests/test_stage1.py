@@ -15,7 +15,7 @@ from foleyscore import losses as L  # noqa: E402
 from foleyscore import metrics as M  # noqa: E402
 from foleyscore import rms as R  # noqa: E402
 from foleyscore import targets as T  # noqa: E402
-from foleyscore.models import EnvFormer, EnvelopeRenderer, ReWaSLike, Video2RMS, Video2RMSStreams  # noqa: E402
+from foleyscore.models import ImpactFormer, EnvelopeRenderer, ReWaSLike, Video2RMS, Video2RMSStreams  # noqa: E402
 from foleyscore import streams as S  # noqa: E402
 import synth  # noqa: E402
 
@@ -124,7 +124,7 @@ def test_renderer_reproduces_target_from_true_events():
 # ------------------------------------------------------------------ models
 
 def test_envformer_shapes_and_grad():
-    model = EnvFormer({"sync": 768, "dino": 400, "fdiff": 64}, d=64, n_layers=2, heads=4)
+    model = ImpactFormer({"sync": 768, "dino": 400, "fdiff": 64}, d=64, n_layers=2, heads=4)
     rng = np.random.default_rng(0)
     feats = {k: torch.tensor(v[None].astype(np.float32)).repeat(2, 1, 1)
              for k, v in synth.synth_features([1.0, 2.0], rng).items()}
@@ -144,8 +144,9 @@ def test_vote_targets_and_merge():
     r, valid = L.vote_targets(ev_y, ev_off, K=3)
     assert valid[0, 5] == 0 and valid[0, 7] == 1 and valid[0, 18] == 0
     assert abs(r[0, 12] + 1.7) < 1e-5 and abs(r[0, 13] - 1.8) < 1e-5 and abs(r[0, 10] - 0.3) < 1e-5
-    model = EnvFormer({"fdiff": 64}, d=32, n_layers=1, heads=2, use_votes=True, vote_k=3)
+    model = ImpactFormer({"fdiff": 64}, d=32, n_layers=1, heads=2, use_votes=True, vote_k=3)
     # perfect, confident votes -> merged position equals the true onset on its frame
+    torch.manual_seed(0)
     noisy = r + 0.05 * torch.randn_like(r) * valid
     logit = torch.where(valid > 0, torch.tensor(6.0), torch.tensor(-6.0))
     noisy.requires_grad_(True)
@@ -226,7 +227,7 @@ def test_event_targets_on_native_frame_times():
 def test_native_times_match_fixed_when_grid_is_exact():
     """With vid_t = i/30 and the old sync times, the v2 path must equal the v1 path."""
     torch.manual_seed(0)
-    model = EnvFormer({"sync": 768, "dino": 400}, d=32, n_layers=1, heads=2, stream_dropout=0.0).eval()
+    model = ImpactFormer({"sync": 768, "dino": 400}, d=32, n_layers=1, heads=2, stream_dropout=0.0).eval()
     feats = {"sync": torch.randn(2, 124, 768), "dino": torch.randn(2, 300, 400)}
     import foleyscore.models.envformer as EF
     old = EF.NATIVE_PERIOD
@@ -263,7 +264,7 @@ def test_envformer_v2_and_frame_level_baseline():
          for k, v in synth.synth_features([1.0, 2.0], rng, times=tm).items()}
     f.update({k: torch.tensor(v[None]).float().repeat(2, 1) for k, v in tm.items()})
     for kw in ({}, {"use_votes": True}, {"use_offset": False}):
-        model = EnvFormer({"sync": 768, "dino": 400, "fdiff": 64}, d=32, n_layers=1, heads=2, **kw)
+        model = ImpactFormer({"sync": 768, "dino": 400, "fdiff": 64}, d=32, n_layers=1, heads=2, **kw)
         out = model(f)
         assert out["logits"].shape == (2, 64, 1250) and "frame_t" in out
         out["logits"].mean().backward()

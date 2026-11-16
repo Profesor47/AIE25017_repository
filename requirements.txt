@@ -1,4 +1,4 @@
-# EnvFormer / FoleyScore, Python 3.10 or newer.
+# ImpactFormer / FoleyScore, Python 3.10 or newer.
 # Install PyTorch first if you need a specific CUDA build: https://pytorch.org/get-started/locally/
 
 # Core: package, feature extraction, training, evaluation

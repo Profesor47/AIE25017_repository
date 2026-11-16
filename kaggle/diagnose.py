@@ -158,7 +158,7 @@ def load_targets(clips: str, ids: list[str]) -> dict:
 
 
 def events_np(ev: dict, thresh: float, nms: int = 2) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Same rule as EnvFormer.events: local maxima of p above thresh. Returns times, probs, taus."""
+    """Same rule as ImpactFormer.events: local maxima of p above thresh. Returns times, probs, taus."""
     p = ev["p"]
     pad = np.pad(p, nms, constant_values=-1)
     pm = np.max(np.stack([pad[i:i + len(p)] for i in range(2 * nms + 1)]), 0)

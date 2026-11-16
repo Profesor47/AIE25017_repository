@@ -1,4 +1,4 @@
-"""EnvFormer: event-aware, sub-frame envelope prediction from video.
+"""ImpactFormer: event-aware, sub-frame envelope prediction from video.
 
 Streams (frozen features, any subset) -> one token per video frame ->
 Conv + RoPE Transformer -> two heads:
@@ -108,7 +108,7 @@ class EnvelopeRenderer(nn.Module):
 
 # ----------------------------------------------------------------- model
 
-class EnvFormer(nn.Module):
+class ImpactFormer(nn.Module):
     def __init__(self, streams: dict[str, int], d: int = 384, n_conv: int = 2, n_layers: int = 6,
                  heads: int = 6, dropout: float = 0.1, stream_dropout: float = 0.1,
                  num_bins: int = R.NUM_BINS, dense_dim: int = 256, use_events: bool = True,
@@ -269,3 +269,7 @@ class EnvFormer(nn.Module):
                            float(out["ev_logtau"][b, i].exp())))
             res.append(ev)
         return res
+
+
+# Working name used in older runs, notebooks and checkpoints.
+EnvFormer = ImpactFormer

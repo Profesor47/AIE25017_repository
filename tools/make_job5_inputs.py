@@ -7,7 +7,7 @@ differ only in the loudness curve.
 
 Conditions on the same test clips:
   gt    quantised ground-truth loudness (ceiling)
-  ours  EnvFormer (main model, seed 0)
+  ours  ImpactFormer (main model, seed 0)
   vf    Video-Foley's released Video2RMS through their own pipeline (Job 4)
 Editing items (subset): the envelope rendered from our predicted events, then one event
 removed / moved 150 ms later / with 4x longer decay.

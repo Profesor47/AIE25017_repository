@@ -32,7 +32,7 @@ MEDIA = os.path.join(OUT, "media")
 TOL = 0.05
 # key, label, folder (None = real recording), colour
 SYSTEMS = [("real", "Real recording", None, "#6b6a66"),
-           ("ours", "EnvFormer (ours)", "results/job6/results_gen6a/gen/full", "#2a78d6"),
+           ("ours", "ImpactFormer (ours)", "results/job6/results_gen6a/gen/full", "#2a78d6"),
            ("vf", "Video-Foley", "results/job5/gen/vf", "#eb6834"),
            ("rewas", "ReWaS-style", "results/job6/results_gen6a/gen/rewas", "#1baf7a"),
            ("mm", "MMAudio", "results/job6/results_mm/gen/mmaudio", "#6250d6")]
@@ -223,7 +223,7 @@ def write_html(clips, n_pool):
         return pd.DataFrame(rows, columns=cols).set_index("condition")
     tim = md_table(os.path.join(ROOT, "results/job6/analysis/report.md"))
     qual = md_table(os.path.join(ROOT, "results/quality/report.md"))
-    srow = [("ours", "full", "EnvFormer (ours)"), ("vf", "vf", "Video-Foley"), ("rewas", "rewas", "ReWaS-style"),
+    srow = [("ours", "full", "ImpactFormer (ours)"), ("vf", "vf", "Video-Foley"), ("rewas", "rewas", "ReWaS-style"),
             ("mm", "mmaudio", "MMAudio")]
     col = {k: c for k, _, _, c in SYSTEMS}
     sumh = ['<table class="sum"><thead><tr><th>system (240 test clips)</th><th>hits within 25 ms (F1)</th>'
@@ -251,11 +251,11 @@ def write_html(clips, n_pool):
 {timeline_svg(c['cid'], c['gt'], c['onsets'])}
 </section>""")
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EnvFormer Comparison Demo</title><style>{CSS}</style></head><body><div class="wrap">
-<div class="kicker">EnvFormer · comparison demo</div>
+<title>ImpactFormer Comparison Demo</title><style>{CSS}</style></head><body><div class="wrap">
+<div class="kicker">ImpactFormer · comparison demo</div>
 <h1>Same video, different soundtracks: which one hits on time?</h1>
 <p class="lead">Each clip is a Greatest Hits test video the models never saw. Watch the drumstick and switch between the real recording, our
-model, Video-Foley, a ReWaS-style regressor and MMAudio. EnvFormer, Video-Foley and ReWaS-style all use <b>Video-Foley's own audio
+model, Video-Foley, a ReWaS-style regressor and MMAudio. ImpactFormer, Video-Foley and ReWaS-style all use <b>Video-Foley's own audio
 generator with the same prompt and the same random seed</b> — only the predicted loudness curve differs. MMAudio is a state-of-the-art
 end-to-end model (better sound, weaker timing).</p>
 <div class="how"><div><b>1.</b> Press <b>Play</b> on a clip.</div><div><b>2.</b> Switch soundtracks while it plays (click, or keys 1–5); the

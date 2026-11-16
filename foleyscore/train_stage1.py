@@ -1,4 +1,4 @@
-"""Train a Stage-1 model (Video2RMS baseline or EnvFormer) on Greatest Hits features.
+"""Train a Stage-1 model (Video2RMS baseline or ImpactFormer) on Greatest Hits features.
 
 python -m foleyscore.train_stage1 --config configs/stage1_envformer.yaml \
     --data_root /kaggle/input/gh-feats/clips --out runs/envformer_v1 [key=value ...]

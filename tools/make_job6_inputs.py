@@ -1,7 +1,7 @@
 """Build the inputs of Job 6 on exactly the 240 test clips, prompts and seeds of Job 5.
 
 Job 6a (Video-Foley's RMS-ControlNet, kaggle/vf_generate.py), more loudness curves:
-  full   EnvFormer final model (frame votes, seed 0)
+  full   ImpactFormer final model (frame votes, seed 0)
   rewas  ReWaS-style regressor, checkpoint chosen on active-step ±3 dB (Job 2d, seed 0)
 Job 6b (MMAudio, kaggle/mmaudio_generate.py): the same clips, same seeds; MMAudio sees the video
   and, in one of its two conditions, a clean version of the label prompt (the material/action words

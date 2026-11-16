@@ -45,7 +45,7 @@ MEDIA, IMG = os.path.join(OUT, "media"), os.path.join(OUT, "img")
 DEMO_CLIP = "2015-03-29-16-56-48_0"
 EDIT_CLIP = json.load(open(os.path.join(ROOT, "paper", "figs", "figs_info.json")))["edit"]
 GEN = [("Real recording", None), ("Ground-truth curve → Video-Foley generator", "results/job5/gen/gt"),
-       ("EnvFormer (ours) → Video-Foley generator", "results/job6/results_gen6a/gen/full"),
+       ("ImpactFormer (ours) → Video-Foley generator", "results/job6/results_gen6a/gen/full"),
        ("ReWaS-style curve → Video-Foley generator", "results/job6/results_gen6a/gen/rewas"),
        ("Video-Foley's own curve → Video-Foley generator", "results/job5/gen/vf"),
        ("MMAudio (video + text prompt)", "results/job6/results_mm/gen/mmaudio")]
@@ -196,8 +196,8 @@ def main():
     def plot_clip(path, curve_mu, ev_t, ev_a, labels, title):
         fig, ax = plt.subplots(figsize=(12, 2.6))
         ax.fill_between(tr, 0, R.mu_law(np.clip(cont, 0, None)), color="#dcdbd6", label="true loudness")
-        ax.plot(tr, curve_mu, color=BLUE, lw=1.1, label="EnvFormer loudness curve")
-        ax.vlines(ev_t, 0, ev_a, color=ORANGE, lw=2.2, label="EnvFormer events")
+        ax.plot(tr, curve_mu, color=BLUE, lw=1.1, label="ImpactFormer loudness curve")
+        ax.vlines(ev_t, 0, ev_a, color=ORANGE, lw=2.2, label="ImpactFormer events")
         for g in labels:
             ax.axvline(g, color="k", ls=":", lw=0.8)
         ax.set_xlim(0, 10); ax.set_xlabel("time (s) — dotted lines: human hit labels"); ax.set_ylabel("µ-law RMS")
@@ -205,7 +205,7 @@ def main():
         fig.savefig(path); plt.close(fig)
     plot_clip(os.path.join(IMG, "live.png"), R.mu_law(edges[out["logits"].argmax(1)[0].numpy()]), pred_t,
               R.mu_law(np.array([e[2] for e in ev])), gt,
-              "Live run on this laptop — " + ("final EnvFormer, all three streams" if kind == "final"
+              "Live run on this laptop — " + ("final ImpactFormer, all three streams" if kind == "final"
                                                else "Job 2 checkpoint, DINOv2 + frame difference"))
     video(DEMO_CLIP, None, os.path.join(MEDIA, "demo_clip.mp4"))
     print("live demo done")
@@ -220,7 +220,7 @@ def main():
     gl = dt["gt_list"][ci]
     S["final_f1"] = {t: 2 * len(M.match_onsets(fin_t, gl, t / 1000)) / (len(fin_t) + len(gl)) for t in (25, 50)}
     plot_clip(os.path.join(IMG, "final.png"), np.clip(dt["pred_mu"][ci].astype(float), 0, 1), fin_t,
-              R.mu_law(dt["ev_amp"][idx]), gl, "Final EnvFormer (all three streams, true frame times) — saved test prediction")
+              R.mu_law(dt["ev_amp"][idx]), gl, "Final ImpactFormer (all three streams, true frame times) — saved test prediction")
 
     # ---- results tables
     SU = json.load(open(os.path.join(ROOT, "results/job2b/analysis/summary.json")))
@@ -236,8 +236,8 @@ def main():
     rows = []
     for name, g, src in [("Video-Foley (released checkpoint)", "vf_released", "curve"),
                          ("Video2RMS architecture, our features", "v2_v2rms", "curve"),
-                         ("ReWaS-style regressor", "v2_rewasacc", "curve"), ("EnvFormer, dense head only", "v2_envformer_dense", "curve"),
-                         ("EnvFormer, no frame votes", "v2_envformer_novote", "event"), ("EnvFormer (final)", "v2_envformer_full", "event")]:
+                         ("ReWaS-style regressor", "v2_rewasacc", "curve"), ("ImpactFormer, dense head only", "v2_envformer_dense", "curve"),
+                         ("ImpactFormer, no frame votes", "v2_envformer_novote", "event"), ("ImpactFormer (final)", "v2_envformer_full", "event")]:
         rows.append({"model": name, "E-L1 ↓": mean(g, "loud", "both_e_l1"), "±1 dB": 100 * mean(g, "loud", "active_acc2"),
                      "±3 dB": 100 * mean(g, "loud", "active_acc5"), "±6 dB": 100 * mean(g, "loud", "active_acc8"),
                      "F1@10": mean(g, src, "f1@10"), "F1@25": mean(g, src, "f1@25"), "F1@50": mean(g, src, "f1@50"),
@@ -253,7 +253,7 @@ def main():
             cc = [x.strip() for x in l.strip("|").split("|")]
             b = cc[1].split(" ")[0]
             if (b, cc[2]) in want:
-                st.append((f"EnvFormer − {b.replace('v2_', '').replace('_', ' ')}", cc[2], cc[3], cc[4], cc[5]))
+                st.append((f"ImpactFormer − {b.replace('v2_', '').replace('_', ' ')}", cc[2], cc[3], cc[4], cc[5]))
     S["stats"] = pd.DataFrame(st, columns=["comparison", "metric", "difference", "95% CI", "p"]).set_index("comparison")
 
     def md_table(path):
@@ -271,7 +271,7 @@ def main():
         return pd.DataFrame(rows_, columns=cols).set_index("condition")
     tim = md_table(os.path.join(ROOT, "results/job6/analysis/report.md"))
     qual = md_table(os.path.join(ROOT, "results/quality/report.md"))
-    names = {"gt": "ground-truth curve (upper limit)", "full": "EnvFormer (final)", "ours": "EnvFormer, no votes",
+    names = {"gt": "ground-truth curve (upper limit)", "full": "ImpactFormer (final)", "ours": "ImpactFormer, no votes",
              "rewas": "ReWaS-style curve", "vf": "Video-Foley's curve", "mmaudio": "MMAudio (video + prompt)",
              "mmaudio_notext": "MMAudio (video only)"}
     au = tim[["F1@25 (labels)", "F1@50 (labels)", "E-L1 (evaluate_v2s)", "hit count error"]].join(qual[["FAD", "CLAP-A"]])
@@ -374,12 +374,12 @@ def write_html(S):
     navh = "".join(f'<a href="#{a}"><span class="n">{i + 1}</span>{t}</a>' for i, (a, t) in enumerate(nav))
     main_fmt = {"E-L1 ↓": "{:.3f}", "±1 dB": "{:.1f}", "±3 dB": "{:.1f}", "±6 dB": "{:.1f}", "F1@10": "{:.3f}", "F1@25": "{:.3f}",
                 "F1@50": "{:.3f}", "median ms": "{:.1f}"}
-    vcards = "".join(f'<div class="vcard{" ours" if "EnvFormer" in n else ""}"><video controls preload="metadata" src="media/{f}"></video>'
+    vcards = "".join(f'<div class="vcard{" ours" if "ImpactFormer" in n else ""}"><video controls preload="metadata" src="media/{f}"></video>'
                      f'<div class="t"><b>{E(n)}</b><span>{E(s)}</span></div></div>' for n, f, s in S["listen_cards"])
     ecards = "".join(f'<div class="vcard"><video controls preload="metadata" src="media/{f}"></video><div class="t"><b>{E(n)}</b></div></div>'
                      for n, f in S["edit_cards"])
-    figs = [("fig_tolerance_thesis", "Onset F1 against the human labels as the tolerance grows. EnvFormer's events lead at every tolerance."),
-            ("fig_example", "A test clip at the median of EnvFormer's per-clip F1 (not a best case)."),
+    figs = [("fig_tolerance_thesis", "Onset F1 against the human labels as the tolerance grows. ImpactFormer's events lead at every tolerance."),
+            ("fig_example", "A test clip at the median of ImpactFormer's per-clip F1 (not a best case)."),
             ("fig_loophole", "The official accuracy rule rewards near-silent output; active-step accuracy is fair."),
             ("fig_decay", "Decay per material: predicted from video (blue) vs measured in the audio (grey)."),
             ("fig_audio", "Generated audio: timing (up) vs quality (left). Better curves move up at the same quality."),
@@ -389,13 +389,13 @@ def write_html(S):
     figh = "".join(f'<figure class="panel"><img class="fig" src="img/{n}.png" alt="{E(c)}"><figcaption>{E(c)}</figcaption></figure>'
                    for n, c in figs)
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EnvFormer — Guide Demo</title><style>{CSS}{S['code_css']}</style></head><body><div class="layout">
-<nav><div class="brand">EnvFormer</div><div class="sub">FoleyScore · Stage 1<br>M.Tech AI · Dissertation Phase I</div>{navh}</nav>
+<title>ImpactFormer — Guide Demo</title><style>{CSS}{S['code_css']}</style></head><body><div class="layout">
+<nav><div class="brand">ImpactFormer</div><div class="sub">FoleyScore · Stage 1<br>M.Tech AI · Dissertation Phase I</div>{navh}</nav>
 <main>
 
 <section id="overview"><div class="kicker">Project demo</div>
 <h1>Seeing Sound Events: Explicit, Editable Event Prediction for Well-Timed Video-to-Foley Generation</h1>
-<p class="lead">EnvFormer watches a silent video and predicts <b>when</b> each sound happens and <b>how loud</b> it is: an explicit list of
+<p class="lead">ImpactFormer watches a silent video and predicts <b>when</b> each sound happens and <b>how loud</b> it is: an explicit list of
 sound events (time, peak, decay) and the loudness curve that drives an audio generator. This page shows the architecture in code,
 a live run on a real test video, the results, and the generated sound.</p>
 <div class="cards">
@@ -410,7 +410,7 @@ a live run on a real test video, the results, and the generated sound.</p>
 and read by two heads. The <b>event head</b> predicts per frame whether a hit starts, where inside the frame, its peak and decay;
 <b>frame votes</b> refine the time; a <b>differentiable renderer</b> turns events into a loudness curve. The <b>dense head</b> predicts
 64 loudness classes every 8 ms (Video-Foley's format) using the rendered curve as a hint.</p>
-<div class="grid2"><figure class="panel"><img class="fig" src="img/architecture.png" alt="EnvFormer architecture"><figcaption>Grey: frozen
+<div class="grid2"><figure class="panel"><img class="fig" src="img/architecture.png" alt="ImpactFormer architecture"><figcaption>Grey: frozen
 features. Blue: trainable layers. Dashed: parts without weights. Orange: outputs.</figcaption></figure>
 <div><h3>Tensor shapes through the network</h3><div class="tblwrap">{table(S['shapes'])}</div>
 <h3>Trainable weights</h3><div class="tblwrap">{table(S['weights'])}</div><p><b>Total: {tot:,}</b> weights.</p></div></div>
@@ -420,10 +420,10 @@ each vote for its exact time; the votes are merged (illustration).</figcaption><
 into a loudness curve with the target's own filter.</figcaption></figure></div></section>
 
 <section id="extractors"><div class="kicker">Section</div><h2>Feature extractors: how the video becomes numbers</h2>
-<p>With only 2,000 training clips, EnvFormer does not learn from raw pixels. Three <b>frozen</b> extractors (trained by others,
-never changed by us) first turn every 10 s clip into numbers; EnvFormer learns how to read and combine them.</p>
+<p>With only 2,000 training clips, ImpactFormer does not learn from raw pixels. Three <b>frozen</b> extractors (trained by others,
+never changed by us) first turn every 10 s clip into numbers; ImpactFormer learns how to read and combine them.</p>
 <figure class="panel"><img class="fig" src="img/extractors.png" alt="feature extractors"><figcaption>The three extractors step by step.
-Grey: pretrained networks. White: a formula with no weights. Orange: what EnvFormer receives per clip.</figcaption></figure>
+Grey: pretrained networks. White: a formula with no weights. Orange: what ImpactFormer receives per clip.</figcaption></figure>
 <div class="tblwrap"><table class="tbl"><thead><tr><th></th><th>Synchformer (visual branch)</th><th>DINOv2-S/14</th><th>Frame difference</th></tr></thead><tbody>
 <tr><td class="name">Question it answers</td><td>does this motion make a sound, and when?</td><td>what is in this picture (material, scene)?</td><td>where did the picture just change?</td></tr>
 <tr><td class="name">Trained on</td><td>Something-Something v2 actions, then AudioSet video+sound (audio-visual sync)</td><td>142 M images, self-supervised (DINOv2)</td><td>nothing (formula)</td></tr>
@@ -458,7 +458,7 @@ LayerNorm → MLP 384 → 1,536 → 384 → LayerScale → residual. 1.78 M weig
 
 <section id="code"><div class="kicker">Section 3</div><h2>The architecture in code</h2>
 <p>The complete model is defined in one file, <code>foleyscore/models/envformer.py</code> (shown in full below). Key places:
-<code>EnvelopeRenderer</code> (the differentiable renderer), <code>EnvFormer.__init__</code> (every layer and its size),
+<code>EnvelopeRenderer</code> (the differentiable renderer), <code>ImpactFormer.__init__</code> (every layer and its size),
 <code>aggregate_votes</code> (frame votes), <code>encode</code> (streams → trunk) and <code>forward</code> (both heads).</p>
 <details open><summary>foleyscore/models/envformer.py <span>— the full architecture (271 lines)</span></summary>
 <div class="codebox">{S['code_env']}</div></details>
@@ -472,7 +472,7 @@ LayerNorm → MLP 384 → 1,536 → 384 → LayerScale → residual. 1.78 M weig
 <figure class="panel"><img class="fig" src="img/training.png" alt="training curves"></figure></section>
 
 <section id="live"><div class="kicker">Section 5</div><h2>Live demo on a real test video</h2>
-<p>A test clip the model never saw. Its frames are decoded and turned into features, and a trained EnvFormer predicts the event list
+<p>A test clip the model never saw. Its frames are decoded and turned into features, and a trained ImpactFormer predicts the event list
 on this laptop's CPU (about 2 minutes). Play the clip to hear the real sound the model had to predict.</p>
 <div class="grid2"><div class="vcard"><video controls preload="metadata" src="media/demo_clip.mp4"></video>
 <div class="t"><b>Test clip {DEMO_CLIP}</b><span>real picture and real sound</span></div></div>
@@ -483,7 +483,7 @@ on this laptop's CPU (about 2 minutes). Play the clip to hear the real sound the
 <div class="note"><b>Model used in this live run: {S['kind']}.</b> {E(S['kind_text'])}</div></section>
 
 <section id="final"><div class="kicker">Section 6</div><h2>Final model on the same clip</h2>
-<p>The final EnvFormer (all three streams, true frame times, votes) predicted every test clip on Kaggle; these saved predictions are
+<p>The final ImpactFormer (all three streams, true frame times, votes) predicted every test clip on Kaggle; these saved predictions are
 what the paper's numbers are computed from. F1 on this clip: <b>{S['final_f1'][25]:.2f}</b> at 25 ms, <b>{S['final_f1'][50]:.2f}</b> at 50 ms.</p>
 <figure class="panel"><img class="fig" src="img/final.png" alt="final model prediction"></figure></section>
 
@@ -503,7 +503,7 @@ what the paper's numbers are computed from. F1 on this clip: <b>{S['final_f1'][2
 Watch the stick: does each sound land when it hits?</p><div class="vgrid">{vcards}</div></section>
 
 <section id="editing"><div class="kicker">Section 9</div><h2>Editing one predicted event</h2>
-<p>Because EnvFormer predicts explicit events, one event can be changed and the audio regenerated (same prompt and seed). Over 40
+<p>Because ImpactFormer predicts explicit events, one event can be changed and the audio regenerated (same prompt and seed). Over 40
 test clips: a removed hit disappeared in 97.5% of clips, a shifted hit appeared at its new time in 95%, and a 4× decay
 gave 3.36× longer sound. Edited hit at {EDIT_CLIP['t']:.2f} s.</p>
 <div class="vgrid">{ecards}</div>
@@ -513,8 +513,8 @@ from the edited event list. Solid: loudness of the generated audio.</figcaption>
 <section id="files"><div class="kicker">Section 10</div><h2>Files and reproduction</h2>
 <ul><li>Architecture: <code>foleyscore/models/envformer.py</code> · losses <code>foleyscore/losses.py</code> · config <code>configs/stage1_envformer.yaml</code></li>
 <li>All results from saved predictions: <code>python tools/analyze_runs.py results/job2b</code></li>
-<li>Interactive version of this demo: <code>notebooks/EnvFormer_guide_demo.ipynb</code></li>
-<li>Code and model: <code>https://github.com/Profesor47/EnvFormer</code></li>
+<li>Interactive version of this demo: <code>notebooks/ImpactFormer_guide_demo.ipynb</code></li>
+<li>Code and model: <code>https://github.com/Profesor47/ImpactFormer</code></li>
 <li>This page: <code>python tools/make_guide_page.py</code></li></ul></section>
 </main></div></body></html>"""
     k = iter(range(2, 100))

@@ -25,10 +25,10 @@ from foleyscore import metrics as M  # noqa: E402
 
 OUT = os.path.join(ROOT, "website")
 CMP = os.path.join(ROOT, "notebooks", "comparison_demo")
-SITE_URL = "https://profesor47.github.io/EnvFormer/"
+SITE_URL = "https://profesor47.github.io/ImpactFormer/"
 RESET = (":root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}"
          "body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}")
-DESCRIPTION = ("EnvFormer predicts explicit sound events (onset, peak, decay) and loudness envelopes from silent video "
+DESCRIPTION = ("ImpactFormer predicts explicit sound events (onset, peak, decay) and loudness envelopes from silent video "
                "for well-timed video-to-Foley generation.")
 
 

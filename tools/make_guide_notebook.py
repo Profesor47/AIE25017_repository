@@ -1,14 +1,14 @@
-"""Write notebooks/EnvFormer_guide_demo.ipynb: architecture in code, training, live demo, results, audio demo.
+"""Write notebooks/ImpactFormer_guide_demo.ipynb: architecture in code, training, live demo, results, audio demo.
 
     python tools/make_guide_notebook.py
-    jupyter nbconvert --to notebook --execute --inplace notebooks/EnvFormer_guide_demo.ipynb
+    jupyter nbconvert --to notebook --execute --inplace notebooks/ImpactFormer_guide_demo.ipynb
 """
 import os
 
 import nbformat as nbf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "notebooks", "EnvFormer_guide_demo.ipynb")
+OUT = os.path.join(ROOT, "notebooks", "ImpactFormer_guide_demo.ipynb")
 cells = []
 
 
@@ -21,7 +21,7 @@ def code(s):
 
 
 md("""
-# EnvFormer — architecture, results and demo
+# ImpactFormer — architecture, results and demo
 
 **Project:** *Seeing Sound Events: Explicit, Editable Event Prediction for Well-Timed Video-to-Foley Generation*
 (M.Tech AI, Dissertation Phase I — Stage 1 of the FoleyScore system).
@@ -30,9 +30,9 @@ This notebook shows the project from the code itself:
 
 | Part | What it shows |
 |---|---|
-| 1 | **The architecture in code**: the real `EnvFormer` class, every layer, tensor shapes, weight counts, and the source of the key parts (renderer, frame votes, forward pass, losses) |
+| 1 | **The architecture in code**: the real `ImpactFormer` class, every layer, tensor shapes, weight counts, and the source of the key parts (renderer, frame votes, forward pass, losses) |
 | 2 | **Training**: the exact configuration and the loss curves of the final model |
-| 3 | **Live demo**: a trained EnvFormer run on a real test video, on this laptop's CPU |
+| 3 | **Live demo**: a trained ImpactFormer run on a real test video, on this laptop's CPU |
 | 4 | **The final model's test predictions** for the same clip |
 | 5 | **Results**: every main table, computed from the saved predictions, and the figures |
 | 6 | **Audio demo**: listen to the generated sound for each system, and to edited events |
@@ -53,7 +53,7 @@ import matplotlib.pyplot as plt
 from IPython.display import Image, Audio, Markdown, display
 
 from foleyscore import rms as R, metrics as M, losses as L
-from foleyscore.models.envformer import EnvFormer, EnvelopeRenderer
+from foleyscore.models.envformer import ImpactFormer, EnvelopeRenderer
 from foleyscore.engine import build_model
 pd.set_option("display.precision", 3); pd.set_option("display.max_colwidth", 80)
 torch.manual_seed(0)
@@ -66,7 +66,7 @@ md("""
 ---
 ## Part 1 — The architecture in code
 
-EnvFormer takes **three frozen video feature streams**, aligns them to the true time of every video frame, runs a
+ImpactFormer takes **three frozen video feature streams**, aligns them to the true time of every video frame, runs a
 small Conv + Transformer trunk, and has **two heads**:
 
 * an **event head** that predicts, for every frame, whether a hit starts there, *where* inside the frame, its **peak**
@@ -86,8 +86,8 @@ print(model)
 """)
 md("""
 ### 1.2 The complete architecture file: `foleyscore/models/envformer.py`
-Every layer of EnvFormer is defined in this one file: the Transformer block and conv block, the differentiable
-`EnvelopeRenderer`, and the `EnvFormer` class (`__init__` lists every layer and its size; `aggregate_votes` merges the
+Every layer of ImpactFormer is defined in this one file: the Transformer block and conv block, the differentiable
+`EnvelopeRenderer`, and the `ImpactFormer` class (`__init__` lists every layer and its size; `aggregate_votes` merges the
 frame votes; `encode` runs the streams through the trunk; `forward` runs both heads).
 """)
 code("""
@@ -150,11 +150,11 @@ print(inspect.getsource(EnvelopeRenderer))
 """)
 md("**Frame voting**: every frame near a hit votes for its exact time; votes are merged by a differentiable mean-shift, weighted by confidence / uncertainty.")
 code("""
-print(inspect.getsource(EnvFormer.aggregate_votes))
+print(inspect.getsource(ImpactFormer.aggregate_votes))
 """)
 md("**The forward pass**: event head → votes → renderer → hint for the dense head → 64 classes.")
 code("""
-print(inspect.getsource(EnvFormer.forward))
+print(inspect.getsource(ImpactFormer.forward))
 """)
 md("**The losses**: Video-Foley's exact CE-GLS for the 64 classes, focal loss + regression for events, β-NLL for votes, and the render loss.")
 code("""
@@ -212,13 +212,13 @@ print("seconds per epoch (median):", np.median(lg.time[1:]))
 # ------------------------------------------------------------------ part 3
 md("""
 ---
-## Part 3 — Live demo: a trained EnvFormer on a real test video (CPU)
+## Part 3 — Live demo: a trained ImpactFormer on a real test video (CPU)
 
 We take a test clip the model never saw, decode its frames, compute the features exactly as in training, and run a
 **trained checkpoint** on this laptop's CPU.
 
 > **Which model runs here.** If the final model's two weight files are on this PC (`models/envformer_final/best.pt` and
-> the Synchformer weights, see the README), the demo runs **the final EnvFormer** — the model behind the paper's
+> the Synchformer weights, see the README), the demo runs **the final ImpactFormer** — the model behind the paper's
 > numbers. Otherwise it falls back to the Job 2 checkpoint with two of the three streams, which is weaker. The cell
 > output below says which one ran.
 """)
@@ -262,8 +262,8 @@ pred_cls = out["logits"].argmax(1)[0].numpy()
 tr = R.rms_frame_times(R.N_RMS)
 plt.figure(figsize=(13, 3))
 plt.fill_between(tr, 0, R.mu_law(np.clip(cont, 0, None)), color="0.85", label="true loudness")
-plt.plot(tr, R.mu_law(edges[pred_cls]), lw=1.2, label="EnvFormer dense curve (64 classes)")
-plt.vlines(ev["time (s)"], 0, R.mu_law(ev["peak RMS"].values), color="C3", lw=2, label="EnvFormer events")
+plt.plot(tr, R.mu_law(edges[pred_cls]), lw=1.2, label="ImpactFormer dense curve (64 classes)")
+plt.vlines(ev["time (s)"], 0, R.mu_law(ev["peak RMS"].values), color="C3", lw=2, label="ImpactFormer events")
 for g in gt: plt.axvline(g, color="k", ls=":", lw=0.8)
 plt.xlabel("time (s) — dotted lines: human hit labels"); plt.ylabel("µ-law RMS"); plt.legend(fontsize=8, ncol=3); plt.show()
 pred_t = ev["time (s)"].values
@@ -276,7 +276,7 @@ for tol in (0.025, 0.05):
 md("""
 ---
 ## Part 4 — The final model's saved test predictions for the same clip
-The final EnvFormer (all three streams, true frame times, votes; Job 2b seed 0) predicted every test clip on Kaggle;
+The final ImpactFormer (all three streams, true frame times, votes; Job 2b seed 0) predicted every test clip on Kaggle;
 its predictions were saved. This is what the reported results are computed from.
 """)
 code("""
@@ -289,8 +289,8 @@ idx = dt["ev_list"][ci]; idx = idx[dt["ev_p"][idx] >= th]
 fin_t = dt["ev_t"][idx] - bias
 plt.figure(figsize=(13, 3))
 plt.fill_between(tr, 0, R.mu_law(np.clip(dt["gt_cont"][ci], 0, None)), color="0.85", label="true loudness")
-plt.plot(tr, np.clip(dt["pred_mu"][ci].astype(float), 0, 1), lw=1.2, label="final EnvFormer dense curve")
-plt.vlines(fin_t, 0, R.mu_law(dt["ev_amp"][idx]), color="C3", lw=2, label="final EnvFormer events")
+plt.plot(tr, np.clip(dt["pred_mu"][ci].astype(float), 0, 1), lw=1.2, label="final ImpactFormer dense curve")
+plt.vlines(fin_t, 0, R.mu_law(dt["ev_amp"][idx]), color="C3", lw=2, label="final ImpactFormer events")
 for g in dt["gt_list"][ci]: plt.axvline(g, color="k", ls=":", lw=0.8)
 plt.xlabel("time (s) — dotted lines: human hit labels"); plt.ylabel("µ-law RMS"); plt.legend(fontsize=8, ncol=3); plt.show()
 for tol in (0.025, 0.05):
@@ -316,8 +316,8 @@ def mean(group, *keys):
     return float(np.nanmean(out)), len(vals)
 rows = []
 for name, g, src in [("Video-Foley (released)", "vf_released", "curve"), ("Video2RMS arch. (our features)", "v2_v2rms", "curve"),
-                     ("ReWaS-style", "v2_rewasacc", "curve"), ("EnvFormer dense only", "v2_envformer_dense", "curve"),
-                     ("EnvFormer no votes", "v2_envformer_novote", "event"), ("EnvFormer (final)", "v2_envformer_full", "event")]:
+                     ("ReWaS-style", "v2_rewasacc", "curve"), ("ImpactFormer dense only", "v2_envformer_dense", "curve"),
+                     ("ImpactFormer no votes", "v2_envformer_novote", "event"), ("ImpactFormer (final)", "v2_envformer_full", "event")]:
     e, n = mean(g, "loud", "both_e_l1")
     rows.append({"model": name, "seeds": n, "E-L1": e,
                  "acc ±1 dB": 100 * mean(g, "loud", "active_acc2")[0], "acc ±3 dB": 100 * mean(g, "loud", "active_acc5")[0],
@@ -355,7 +355,7 @@ display(audio)
 md("### The figures of the paper and thesis")
 code("""
 F = os.path.join(ROOT, "paper", "figs")
-for name, cap in [("fig_tolerance_thesis.png", "Onset F1 vs matching tolerance: EnvFormer's events lead at every tolerance."),
+for name, cap in [("fig_tolerance_thesis.png", "Onset F1 vs matching tolerance: ImpactFormer's events lead at every tolerance."),
                   ("fig_loophole.png", "The official accuracy rule rewards near-silent output; active-step accuracy fixes it."),
                   ("fig_decay.png", "Predicted decay per material follows the decay measured in the audio."),
                   ("fig_audio.png", "Generated audio: better curves move up (timing) at the same FAD (quality); MMAudio trades timing for quality."),
@@ -373,11 +373,11 @@ The same test clip generated by Video-Foley's released generator from different 
 same random seed, so **only the curve differs**), and by MMAudio. Listen for whether the hits land on time.
 """)
 code("""
-GEN = {"ground-truth curve (upper limit)": "results/job5/gen/gt", "EnvFormer (final)": "results/job6/results_gen6a/gen/full",
+GEN = {"ground-truth curve (upper limit)": "results/job5/gen/gt", "ImpactFormer (final)": "results/job6/results_gen6a/gen/full",
        "ReWaS-style curve": "results/job6/results_gen6a/gen/rewas", "Video-Foley's own curve": "results/job5/gen/vf",
        "MMAudio (video + prompt)": "results/job6/results_mm/gen/mmaudio"}
-AUDIO_CLIP = CLIP if os.path.exists(os.path.join(ROOT, GEN["EnvFormer (final)"], CLIP + ".wav")) else \\
-    sorted(os.listdir(os.path.join(ROOT, GEN["EnvFormer (final)"])))[0][:-4]
+AUDIO_CLIP = CLIP if os.path.exists(os.path.join(ROOT, GEN["ImpactFormer (final)"], CLIP + ".wav")) else \\
+    sorted(os.listdir(os.path.join(ROOT, GEN["ImpactFormer (final)"])))[0][:-4]
 display(Markdown(f"Clip **{AUDIO_CLIP}** — real recording:")); display(Audio(G.read_audio(AUDIO_CLIP), rate=16000))
 for name, d in GEN.items():
     f = os.path.join(ROOT, d, AUDIO_CLIP + ".wav")
@@ -386,7 +386,7 @@ for name, d in GEN.items():
 """)
 md("""
 ### Editing one predicted event
-Because EnvFormer predicts explicit events, a sound designer can change one and regenerate. Same prompt and seed as the
+Because ImpactFormer predicts explicit events, a sound designer can change one and regenerate. Same prompt and seed as the
 unedited version: **base**, **remove** the marked hit, **shift** it 150 ms later, make its **decay ×4** longer.
 """)
 code("""
