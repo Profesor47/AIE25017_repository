@@ -103,11 +103,13 @@ Local data:
 
 ## Project website
 
-Live page: https://profesor47.github.io/ImpactFormer/. It is served by GitHub Pages from the repository's `gh-pages` branch.
+Live page: https://aie25017-website.vercel.app (Vercel project `aie25017-website`). A copy is served by GitHub Pages from the repository's `gh-pages` branch at https://profesor47.github.io/ImpactFormer/.
 
 To rebuild and publish it:
-1. Run `python tools/make_comparison_demo.py` to make the clips and soundtracks.
-2. Run `python tools/make_website.py`, which assembles `website/` from `tools/website_template.html`. `website/index.html` is a complete static page.
-3. Replace the files on the `gh-pages` branch with the contents of `website/`, then push.
+1. Run `python tools/make_website.py`, which assembles `website/` from `tools/website_template.html`. It cuts the four listening-demo clips (`WEB_CLIPS`) from the source videos and the generated audio itself, so the comparison demo does not need to be rebuilt first. `website/index.html` is a complete static page.
+2. Vercel: from `website/`, run `vercel deploy --prod --yes`. The `.vercel/` link and `.env.local` in that folder are kept by the build and are not served.
+3. GitHub Pages: replace the files on the `gh-pages` branch with the contents of `website/` (without `.vercel/`, `.env.local` and `.gitignore`), then push.
+
+The demo clips are chosen by a stated rule (every system finds most labelled hits and ImpactFormer scores highest, one per material group); the page says so and gives the all-clip averages beside them.
 
 To test locally, run `python tools/serve_range.py 8768 website`, then open `/index.html`.
