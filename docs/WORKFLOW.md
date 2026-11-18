@@ -103,7 +103,7 @@ Local data:
 
 ## Project website
 
-Live page: https://aie25017-website.vercel.app (Vercel project `aie25017-website`). A copy is served by GitHub Pages from the repository's `gh-pages` branch at https://profesor47.github.io/ImpactFormer/.
+Live page: https://aie25017-website.vercel.app (Vercel project `aie25017-website`). A copy is served by GitHub Pages from the repository's `gh-pages` branch at https://profesor47.github.io/AIE25017_repository/ (only while the repository is public).
 
 To rebuild and publish it:
 1. Run `python tools/make_website.py`, which assembles `website/` from `tools/website_template.html`. It cuts the four listening-demo clips (`WEB_CLIPS`) from the source videos and the generated audio itself, so the comparison demo does not need to be rebuilt first. `website/index.html` is a complete static page.

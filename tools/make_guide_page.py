@@ -514,7 +514,7 @@ from the edited event list. Solid: loudness of the generated audio.</figcaption>
 <ul><li>Architecture: <code>foleyscore/models/envformer.py</code> · losses <code>foleyscore/losses.py</code> · config <code>configs/stage1_envformer.yaml</code></li>
 <li>All results from saved predictions: <code>python tools/analyze_runs.py results/job2b</code></li>
 <li>Interactive version of this demo: <code>notebooks/ImpactFormer_guide_demo.ipynb</code></li>
-<li>Code and model: <code>https://github.com/Profesor47/ImpactFormer</code></li>
+<li>Code and model: <code>https://github.com/Profesor47/AIE25017_repository</code></li>
 <li>This page: <code>python tools/make_guide_page.py</code></li></ul></section>
 </main></div></body></html>"""
     k = iter(range(2, 100))

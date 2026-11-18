@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://profesor47.github.io/ImpactFormer/"><img src="assets/banner.png" width="100%" alt="Seeing Sound Events: ImpactFormer predicts every hit in a silent video"></a>
+  <a href="https://aie25017-website.vercel.app/"><img src="assets/banner.png" width="100%" alt="Seeing Sound Events: ImpactFormer predicts every hit in a silent video"></a>
 </p>
 
 <h1 align="center">ImpactFormer</h1>
@@ -9,17 +9,17 @@
 </p>
 
 <p align="center">
-  <a href="https://profesor47.github.io/ImpactFormer/"><img alt="Project page" src="https://img.shields.io/badge/project-page-2a78d6"></a>
-  <a href="https://profesor47.github.io/ImpactFormer/#demo"><img alt="Listening demo" src="https://img.shields.io/badge/demo-listen-1baf7a"></a>
-  <a href="https://github.com/Profesor47/ImpactFormer/releases/tag/v1.0"><img alt="Model v1.0" src="https://img.shields.io/badge/model-v1.0-6250d6"></a>
+  <a href="https://aie25017-website.vercel.app/"><img alt="Project page" src="https://img.shields.io/badge/project-page-2a78d6"></a>
+  <a href="https://aie25017-website.vercel.app/#demo"><img alt="Listening demo" src="https://img.shields.io/badge/demo-listen-1baf7a"></a>
+  <a href="https://github.com/Profesor47/AIE25017_repository/releases/tag/v1.0"><img alt="Model v1.0" src="https://img.shields.io/badge/model-v1.0-6250d6"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-eda100"></a>
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-3776ab">
   <img alt="PyTorch" src="https://img.shields.io/badge/PyTorch-2.x-ee4c2c">
 </p>
 
 <p align="center">
-  <a href="https://profesor47.github.io/ImpactFormer/">Project page</a> ·
-  <a href="https://profesor47.github.io/ImpactFormer/#demo">Listen</a> ·
+  <a href="https://aie25017-website.vercel.app/">Project page</a> ·
+  <a href="https://aie25017-website.vercel.app/#demo">Listen</a> ·
   <a href="#results">Results</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#reproducing-the-experiments">Reproduce</a> ·
@@ -99,20 +99,20 @@ Per-seed numbers, ablations and bootstrap tests are in [`reports/`](reports/).
 ## Listen
 
 <p align="center">
-  <a href="https://profesor47.github.io/ImpactFormer/#demo"><img src="assets/demo.png" width="85%" alt="Listening demo: five test clips, five soundtracks"></a>
+  <a href="https://aie25017-website.vercel.app/#demo"><img src="assets/demo.png" width="85%" alt="Listening demo: four test clips, five soundtracks"></a>
 </p>
-<p align="center"><sub>Five test clips, five soundtracks (real, ImpactFormer, Video-Foley, ReWaS-style, MMAudio), switchable while the video plays. <a href="https://profesor47.github.io/ImpactFormer/#demo">Open the demo</a>.</sub></p>
+<p align="center"><sub>Four test clips, five soundtracks (real, ImpactFormer, Video-Foley, ReWaS-style, MMAudio), switchable while the video plays. <a href="https://aie25017-website.vercel.app/#demo">Open the demo</a>.</sub></p>
 
 ## Quick start
 
 ```bash
-git clone https://github.com/Profesor47/ImpactFormer.git
-cd ImpactFormer
+git clone https://github.com/Profesor47/AIE25017_repository.git
+cd AIE25017_repository
 pip install -r requirements.txt
 python -m pytest tests -q
 ```
 
-Load the trained model ([release v1.0](https://github.com/Profesor47/ImpactFormer/releases/tag/v1.0), saved as `models/envformer_final/best.pt`):
+Load the trained model ([release v1.0](https://github.com/Profesor47/AIE25017_repository/releases/tag/v1.0), saved as `models/envformer_final/best.pt`):
 
 ```python
 import torch
